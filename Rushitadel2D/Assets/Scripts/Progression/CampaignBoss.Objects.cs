@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using Rushitadel.Combat;
@@ -83,7 +83,7 @@ namespace Rushitadel.Progression
                     var player=PlayerHealth.Instance;Vector2 delta=next-previous;
                     float along=delta.sqrMagnitude>.00001f?Mathf.Clamp01(Vector2.Dot((Vector2)player.transform.position-previous,delta)/delta.sqrMagnitude):0;
                     float radius=player.GetComponent<PlayerController>().BodyRadius+(Kind==BossKind.Ice?.42f:Kind==BossKind.Lava?.34f:.23f);
-                    if(Vector2.Distance(player.transform.position,previous+delta*along)<radius){player.TakeDamage(18);hit=true;}
+                    if(Vector2.Distance(player.transform.position,previous+delta*along)<radius){player.TakeDamage(BossBalance.ContactDamage);hit=true;}
                 }
                 yield return null;
             }
@@ -106,68 +106,7 @@ namespace Rushitadel.Progression
             yield return MovePart(part,part.origin,1.2f,true);
         }
         private IEnumerator ObjectPattern(int pattern)
-        {
-            // These bosses already have authored palms/crystal bodies and emitters.
-            // Do not replace them with unrelated temporary mesh turrets.
-            if(Kind==BossKind.Lava){yield return PalmCadence(pattern!=0);yield break;}
-            if(Kind==BossKind.Twins){yield return CrystalRelay(pattern!=0);yield break;}
-            string prefix=Kind switch{BossKind.Butterfly=>"나비 분신",BossKind.Lava=>"분리 용암 포대",BossKind.Ice=>"복제 빙환",_=>"쌍성 보석 분신"};
-            PatternLabel=prefix+new[]{" · 레이저 포위"," · 왕복 돌진"," · 이동 포대 릴레이"}[pattern];
-            var parts=new List<AttackPart>();
-            int copies=pattern==2?3:2;
-            for(int side=0;side<2;side++)for(int copy=0;copy<copies;copy++)
-            {
-                var part=MakePart(side,copy);if(part==null)continue;parts.Add(part);
-                float x=(side==0?-1:1)*(1.65f+copy*.85f);
-                float y=transform.position.y-.8f-copy*.55f;
-                StartCoroutine(MovePart(part,new Vector2(x,y),1f));
-            }
-            yield return new WaitForSeconds(1.25f);
-            if(pattern==1)
-            {
-                foreach(var part in parts)
-                {
-                    if(!PartAlive(part))continue;
-                    var target=PlayerHealth.Instance!=null?(Vector2)PlayerHealth.Instance.transform.position:part.origin+Vector2.down*4;
-                    target.x=Mathf.Clamp(target.x+(part.side==0?-.65f:.65f),-4.2f,4.2f);
-                    yield return DashPart(part,target);
-                    PartVolley(part,0);
-                    yield return new WaitForSeconds(.35f);
-                }
-            }
-            else
-            {
-                for(int copy=0;copy<copies;copy++)
-                {
-                    // Only one pair fires lasers at a time. Parallel beams preserve a central lane.
-                    for(int side=0;side<2;side++)
-                    {
-                        var part=parts.Find(p=>p.side==side&&p.copy==copy);
-                        if(part==null||!PartAlive(part))continue;
-                        Laser(part.shot.transform,PartBeam(side),Vector2.down,.18f,1.05f,0,side==0?Color.cyan:Color.yellow,1.05f);
-                    }
-                    yield return new WaitForSeconds(2.55f);
-                    foreach(var part in parts)PartVolley(part,copy);
-                    if(pattern==2)
-                    {
-                        foreach(var part in parts)if(PartAlive(part))
-                        {
-                            Vector2 target=(Vector2)part.shot.transform.position+Vector2.down*.4f;
-                            StartCoroutine(MovePart(part,target,.55f));
-                        }
-                    }
-                    yield return new WaitForSeconds(.65f);
-                }
-            }
-            foreach(var part in parts)if(part.shot!=null)
-            {
-                if(part.borrowed)
-                { SetRingContact(part.shot.transform,false);part.shot.transform.position=part.origin; }
-                else Destroy(part.shot.gameObject);
-            }
-            attackParts.RemoveAll(p=>parts.Contains(p));
-            foreach(var resource in partResources)if(resource!=null)Destroy(resource);partResources.Clear();
-        }
+        { yield return RetroPattern(pattern+10); }
         private void CullDefeatedParts()
         {
             foreach(var part in attackParts)if(part.shot!=null&&!TwinAlive(part.side))Destroy(part.shot.gameObject);

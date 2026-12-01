@@ -45,7 +45,7 @@ namespace Rushitadel.Progression
                 var map=ThemeContent.Map((PressureTheme)theme);
                 if(loop.Panels.Any(p=>p.sprite!=map)||Math.Abs(loop.PanelHeight-12.8f)>.001f)throw new Exception("Theme map mismatch "+theme);
                 var boss=FindFirstObjectByType<EnemySpawner>().SpawnCampaignEnemy(stage,true).GetComponent<CampaignBoss>();
-                float expectedHp=new[]{6000f,9000f,12000f}[stage-1];
+                float expectedHp=EnemySpawner.BossHealthForStage(stage);
                 if(boss.Health.MaximumHealth!=expectedHp||boss.Health.CurrentHealth!=expectedHp)
                     throw new Exception("Boss HP mismatch at stage "+stage);
                 Debug.Log("BOSS_HEALTH_PASS stage="+stage+" theme="+theme+" HP="+expectedHp);

@@ -31,6 +31,9 @@ namespace Rushitadel.Combat
             float scale=diameter/(sprite.bounds.size.x*Mathf.Abs(shot.transform.lossyScale.x));
             visual.transform.localScale=Vector3.one*scale;
             shot.FitVisualCollision(Vector2.one*diameter);
+            var motion=shot.GetComponent<Rushitadel.Presentation.HostileProjectileVfx>();
+            if(motion==null)motion=shot.gameObject.AddComponent<Rushitadel.Presentation.HostileProjectileVfx>();
+            motion.Configure(sr);
         }
     }
 }

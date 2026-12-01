@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using Rushitadel.Combat;
 
 namespace Rushitadel.World
 {
@@ -12,9 +11,9 @@ namespace Rushitadel.World
         [SerializeField] private Sprite square;
         [SerializeField] private Sprite circle;
         [SerializeField] private bool rear;
-        private readonly SpriteRenderer[] tiles=new SpriteRenderer[3];
         private static readonly Dictionary<string,Sprite[]> frames=new();
-        private static readonly Dictionary<Texture2D,Material> materials=new();
+        private SpriteRenderer strip;
+        private Material stripMaterial;
         private Sprite[] sequence;
         private Vector2 size;
         private float elapsed;
@@ -35,7 +34,7 @@ namespace Rushitadel.World
             if(!frames.TryGetValue(folder,out sequence))
             {
                 sequence=new Sprite[12];
-                for(int i=0;i<12;i++)
+                for(int i=0;i<sequence.Length;i++)
                 {
                     var tex=Resources.Load<Texture2D>("PressureArt/"+folder+"/"+i.ToString("00"));
                     if(tex==null){Debug.LogError("Missing pressure frame "+folder+"/"+i);continue;}
@@ -43,43 +42,38 @@ namespace Rushitadel.World
                 }
                 frames[folder]=sequence;
             }
-            for(int i=0;i<tiles.Length;i++)if(tiles[i]==null)
+            if(strip==null)
             {
-                var go=new GameObject("Ground pursuit tile "+i);go.transform.SetParent(transform,false);
-                tiles[i]=go.AddComponent<SpriteRenderer>();tiles[i].sortingOrder=40;
+                var go=new GameObject("Continuous ground pursuit");go.transform.SetParent(transform,false);
+                strip=go.AddComponent<SpriteRenderer>();strip.sortingOrder=40;
+                stripMaterial=new Material(Resources.Load<Shader>("PressureArt/CliffBlend"));
+                strip.sharedMaterial=stripMaterial;
             }
             elapsed=0;FrameIndex=0;Present();
         }
         private void Layout()
         {
-            for(int i=0;i<tiles.Length;i++)
-            {
-                var sr=tiles[i];if(sr==null||sr.sprite==null)continue;
-                sr.transform.localPosition=new Vector3(-size.x*.5f+size.x/3*(i+.5f),0,0);
-                sr.transform.localScale=new Vector3((size.x/3+.015f)/sr.sprite.bounds.size.x,size.y/sr.sprite.bounds.size.y,1);
-            }
+            if(strip==null||strip.sprite==null)return;
+            strip.transform.localPosition=Vector3.zero;
+            strip.transform.localScale=new Vector3(size.x/strip.sprite.bounds.size.x,size.y/strip.sprite.bounds.size.y,1);
+            // One quad and one animation clock: no overlaps, per-tile phases or moving world-space dither.
+            stripMaterial.SetFloat("_Width",Mathf.Abs(size.x*transform.lossyScale.x));
         }
         private void Present()
         {
-            if(sequence==null)return;
-            for(int i=0;i<tiles.Length;i++)
-            {
-                var sr=tiles[i];sr.sprite=sequence[(FrameIndex+i*4)%12];if(sr.sprite==null)continue;
-                var texture=sr.sprite.texture;
-                if(!materials.TryGetValue(texture,out var material))materials[texture]=material=new Material(Resources.Load<Shader>("PressureArt/CliffBlend")){mainTexture=texture};
-                var boundary=PlayfieldBoundary.Instance;
-                material.SetFloat("_Left",boundary!=null?boundary.LeftEdge:-size.x*.5f);
-                material.SetFloat("_Right",boundary!=null?boundary.RightEdge:size.x*.5f);
-                sr.sharedMaterial=material;
-            }
+            if(sequence==null||strip==null)return;
+            strip.sprite=sequence[FrameIndex];
+            if(strip.sprite==null)return;
+            stripMaterial.mainTexture=strip.sprite.texture;
             Layout();
         }
         private void Start(){if(rear)ApplyTheme(ForwardPressureController.Instance!=null?ForwardPressureController.Instance.Theme:PressureTheme.Grass);}
         private void Update()
         {
             if(!rear||sequence==null||Time.timeScale<=0)return;
-            elapsed+=Time.deltaTime;int next=(int)(elapsed*10)%12;
+            elapsed+=Time.deltaTime;int next=(int)(elapsed*10)%sequence.Length;
             if(next==FrameIndex)return;FrameIndex=next;Present();
         }
+        private void OnDestroy(){if(stripMaterial!=null)Destroy(stripMaterial);}
     }
 }

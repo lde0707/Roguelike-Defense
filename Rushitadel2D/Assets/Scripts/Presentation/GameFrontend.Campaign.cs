@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using Rushitadel.Progression;
@@ -12,102 +12,115 @@ namespace Rushitadel.Presentation
     {
         private Text progressText, resourcesText, healthText, powerText, bossText;
         private Image xpFill, hpFill, powerFill, bossFill;
-        private Image twinWaterFill,twinElectricFill;
-        private Image twinWaterPanel,twinElectricPanel;
-        private Text twinWaterText,twinElectricText;
-        private readonly Text[] turretText = new Text[6];
+        private Image twinWaterFill, twinElectricFill;
+        private Text twinWaterText, twinElectricText;
         private int augmentSlot = 1, augmentChoice = -1, webSelection = -1;
         private int nextThemeSelection = -1;
-        private RectTransform battleLeft,battleRight;
+        private RectTransform battleProgress, battleResources, battleBoss;
+        private const float ResourceBarWidth = 304;
+
         public void ShowBattle()
         {
             NewPage("game", false); Time.timeScale = IsTransitioning ? 0 : 1;
-            var campaign = CampaignDirector.Instance;
-            if (campaign == null) return;
-            battleLeft=Rect(content,"Battle HUD Left",0,0,280,1040);
-            battleRight=Rect(content,"Battle HUD Right",1640,0,280,1040);
-            var top = Image(battleLeft, "Progress strip", 0, 0, 280, 120, panel);
-            top.raycastTarget = false;
-            progressText = Label(battleLeft, "", 24, 5, 232, 110, 23);
-            var side = Image(battleLeft, "Player resources", 0, 135, 280, 330, panel); side.raycastTarget = false;
-            healthText = Label(battleLeft, "", 24, 145, 232, 60, 22);
-            powerText = Label(battleLeft, "", 24, 245, 232, 60, 22);
-            resourcesText = Label(battleLeft, "", 24, 345, 232, 60, 22);
-            Image(battleLeft, "HP track", 24, 215, 232, 10, Color.black).raycastTarget = false;
-            hpFill = Image(battleLeft, "HP pixels", 24, 215, 232, 10, new Color32(150,194,127,255)); hpFill.raycastTarget = false;
-            Image(battleLeft, "Power track", 24, 315, 232, 10, Color.black).raycastTarget = false;
-            powerFill = Image(battleLeft, "Power pixels", 24, 315, 232, 10, new Color32(173,129,209,255)); powerFill.raycastTarget = false;
-            Image(battleLeft, "XP track", 24, 415, 232, 10, Color.black).raycastTarget = false;
-            xpFill = Image(battleLeft, "XP pixels", 24, 415, 232, 10, new Color32(64,180,236,255)); xpFill.raycastTarget = false;
-            for (int i = 0; i < 6; i++)
+            if (CampaignDirector.Instance == null) return;
+            battleProgress = Rect(content, "Battle progress", 0, 0, 350, 74);
+            HudSurface(battleProgress, "Progress shade", 0, 0, 350, 74, new Color(0.06f, .08f, .12f, .42f));
+            progressText = Label(battleProgress, "", 12, 5, 326, 64, 22);
+
+            battleResources = Rect(content, "Bottom resource bars", 0, 0, 1024, 76);
+            AddResource(0, "HP", new Color32(235, 76, 82, 245), out healthText, out hpFill);
+            AddResource(344, "XP", new Color32(65, 150, 245, 245), out resourcesText, out xpFill);
+            AddResource(688, "Power", new Color32(173, 129, 209, 190), out powerText, out powerFill);
+
+            battleBoss = Rect(content, "Boss encounter HUD", 0, 0, 720, 112);
+            HudSurface(battleBoss, "Boss shade", 0, 0, 720, 112, new Color(.06f, .08f, .12f, .5f));
+            bossText = Label(battleBoss, "", 16, 4, 688, 36, 23, TextAnchor.MiddleCenter);
+            bossFill = HudSurface(battleBoss, "Boss HP", 16, 51, 688, 12, new Color32(210,116,82,210));
+            twinWaterText = Label(battleBoss, "", 16, 42, 328, 32, 21);
+            twinElectricText = Label(battleBoss, "", 376, 42, 328, 32, 21);
+            twinWaterFill = HudSurface(battleBoss, "Water Boss HP", 16, 85, 328, 10, new Color32(90,200,240,210));
+            twinElectricFill = HudSurface(battleBoss, "Electric Boss HP", 376, 85, 328, 10, new Color32(244,199,80,210));
+            foreach (var label in new[] {progressText, healthText, resourcesText, powerText, bossText, twinWaterText, twinElectricText})
             {
-                int slot = i + 1;
-                var b = Button(battleRight, "", 0, 375+i*96, 280, 88, () => ShowTurret(slot));
-                turretText[i] = b.GetComponentsInChildren<Text>().First(); turretText[i].fontSize = 20;
+                var shadow = label.gameObject.AddComponent<Shadow>();
+                shadow.effectColor = new Color(0, 0, 0, .85f);
+                shadow.effectDistance = new Vector2(1, -1);
             }
-            Image(battleRight,"Boss status panel",0,0,280,165,panel).raycastTarget=false;
-            bossText = Label(battleRight, "", 24, 5, 232, 140, 22);
-            bossFill = Image(battleRight, "Boss HP", 24, 150, 232, 8, new Color32(210,116,82,255)); bossFill.raycastTarget = false;
-            twinWaterPanel=Image(battleRight,"Water Boss panel",0,175,280,65,panel);twinWaterPanel.raycastTarget=false;
-            twinElectricPanel=Image(battleRight,"Electric Boss panel",0,250,280,65,panel);twinElectricPanel.raycastTarget=false;
-            twinWaterText=Label(battleRight,"",24,175,232,45,21);
-            twinElectricText=Label(battleRight,"",24,250,232,45,21);
-            twinWaterFill=Image(battleRight,"Water Boss HP",24,225,232,10,new Color32(90,200,240,255));twinWaterFill.raycastTarget=false;
-            twinElectricFill=Image(battleRight,"Electric Boss HP",24,300,232,10,new Color32(244,199,80,255));twinElectricFill.raycastTarget=false;
-            Image(battleRight,"Controls panel",0,965,280,55,panel).raycastTarget=false;
-            Label(battleRight, "ESC  일시정지", 24, 970, 232, 40, 21);
             UpdateBattleHud();
         }
+
+        private Image HudSurface(Transform parent, string name, float x, float y, float width, float height, Color color)
+        {
+            var image = Image(parent, name, x, y, width, height, color);
+            image.sprite = null; image.material = null; image.color = color;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private void AddResource(float x, string name, Color color, out Text text, out Image fill)
+        {
+            var root = Rect(battleResources, name + " resource", x, 0, 336, 76);
+            HudSurface(root, name + " shade", 0, 0, 336, 76, new Color(.06f, .08f, .12f, .68f));
+            text = Label(root, "", 16, 5, ResourceBarWidth, 34, 23);
+            HudSurface(root, name + " track", 16, 48, ResourceBarWidth, 16, new Color(0, 0, 0, .55f));
+            fill = HudSurface(root, name + " pixels", 16, 48, ResourceBarWidth, 16, color);
+        }
+
         private void UpdateBattleHud()
         {
             var d = CampaignDirector.Instance;
             if (page != "game" || d == null || !d.Initialized || progressText == null) return;
+            var h = PlayerHealth.Instance;
+            if (h == null) return;
             LayoutBattleSides();
-            string next = d.State.phase == RunPhase.Boss ? "보스전" : $"스폰 {d.Spawned}/{d.SpawnBudget} · 남은 적 {Rushitadel.Combat.EnemyRegistry.ActiveEnemies.Count()}";
+            string next = d.State.phase == RunPhase.Boss ? "보스전" : $"웨이브 {d.Spawned}/{d.SpawnBudget} · 남은 적 {Rushitadel.Combat.EnemyRegistry.ActiveEnemies.Count()}";
             progressText.text = $"STAGE {d.Stage}/3 · R{d.Round}/3\n{next}";
-            var h = PlayerHealth.Instance; var p = h.GetComponent<PlayerPower>(); var e = d.Experience;
-            healthText.text = $"플레이어 HP\n{h.CurrentHealth:0} / {h.MaximumHealth:0}";
-            powerText.text = $"동력 {p.CurrentPower:0}/{p.MaximumPower:0}\n우클릭 비용 {p.MaximumPower*h.GetComponent<PlayerPowerShotController>().CostFraction:0}";
-            resourcesText.text = $"LV {e.Level} · {e.CurrentGaugeExperience}/100\nWeb XP {d.Wallet}";
-            hpFill.rectTransform.sizeDelta = new Vector2(Mathf.Round(232*h.NormalizedHealth),10);
-            powerFill.rectTransform.sizeDelta = new Vector2(Mathf.Round(232*p.NormalizedPower),10);
-            xpFill.rectTransform.sizeDelta = new Vector2(Mathf.Round(232*e.NormalizedGauge),10);
-            for (int i = 0; i < 6; i++) turretText[i].text = $"T{i+1} {Rushitadel.Combat.TurretForms.Names[d.State.turretForms[i]]}\n화력 {d.State.augments[i*3]} · 속도 {d.State.augments[i*3+1]}";
+            var p = h.GetComponent<PlayerPower>(); var e = d.Experience;
+            healthText.text = $"HP  {h.CurrentHealth:0} / {h.MaximumHealth:0}";
+            resourcesText.text = $"경험치  LV {e.Level} · {e.CurrentGaugeExperience}/100";
+            powerText.text = $"동력  {p.CurrentPower:0} / {p.MaximumPower:0}";
+            hpFill.rectTransform.sizeDelta = new Vector2(Mathf.Round(ResourceBarWidth * h.NormalizedHealth), 16);
+            xpFill.rectTransform.sizeDelta = new Vector2(Mathf.Round(ResourceBarWidth * e.NormalizedGauge), 16);
+            powerFill.rectTransform.sizeDelta = new Vector2(Mathf.Round(ResourceBarWidth * p.NormalizedPower), 16);
+
             bool alive = d.Boss != null && d.Boss.Health.IsAlive && d.State.phase == RunPhase.Boss;
-            bool twins=alive&&d.Boss.Kind==BossKind.Twins;
-            bossFill.gameObject.SetActive(alive&&!twins);
-            twinWaterFill.gameObject.SetActive(twins);twinElectricFill.gameObject.SetActive(twins);
-            twinWaterPanel.gameObject.SetActive(twins);twinElectricPanel.gameObject.SetActive(twins);
-            twinWaterText.gameObject.SetActive(twins);twinElectricText.gameObject.SetActive(twins);
-            if(twins)
+            bool twins = alive && d.Boss.Kind == BossKind.Twins;
+            battleBoss.gameObject.SetActive(alive);
+            bossFill.gameObject.SetActive(alive && !twins);
+            twinWaterFill.gameObject.SetActive(twins); twinElectricFill.gameObject.SetActive(twins);
+            twinWaterText.gameObject.SetActive(twins); twinElectricText.gameObject.SetActive(twins);
+            if (twins)
             {
-                var water=d.Boss.TwinHealth(0);var electric=d.Boss.TwinHealth(1);
-                twinWaterText.text=water!=null?$"수압 보스  {water.CurrentHealth:0}/{water.MaximumHealth:0}":"수압 보스 · 격파";
-                twinElectricText.text=electric!=null?$"전격 보스  {electric.CurrentHealth:0}/{electric.MaximumHealth:0}":"전격 보스 · 격파";
-                twinWaterFill.rectTransform.sizeDelta=new Vector2(water!=null?232*water.CurrentHealth/water.MaximumHealth:0,10);
-                twinElectricFill.rectTransform.sizeDelta=new Vector2(electric!=null?232*electric.CurrentHealth/electric.MaximumHealth:0,10);
+                var water = d.Boss.TwinHealth(0); var electric = d.Boss.TwinHealth(1);
+                twinWaterText.text = water != null ? $"수압  {water.CurrentHealth:0}/{water.MaximumHealth:0}" : "수압 · 격파";
+                twinElectricText.text = electric != null ? $"전격  {electric.CurrentHealth:0}/{electric.MaximumHealth:0}" : "전격 · 격파";
+                twinWaterFill.rectTransform.sizeDelta = new Vector2(water != null ? 328 * water.CurrentHealth / water.MaximumHealth : 0, 10);
+                twinElectricFill.rectTransform.sizeDelta = new Vector2(electric != null ? 328 * electric.CurrentHealth / electric.MaximumHealth : 0, 10);
             }
-            bossText.text = alive ? $"{d.Boss.DisplayName} · {d.Boss.Phase+1}단계  {d.Boss.Health.CurrentHealth:0}/{d.Boss.Health.MaximumHealth:0}  {d.Boss.PatternLabel}" :
-                Rushitadel.Combat.EnemyRangedAttack.IsReloadWindow(Time.time) ? "적 재장전 · 지금 공격!" : "코어 파괴 → 탄 약화 → 절벽 반사로 역습 (최대 3발)";
-            if (alive) bossFill.rectTransform.sizeDelta = new Vector2(Mathf.Round(232*d.Boss.Health.CurrentHealth/d.Boss.Health.MaximumHealth),8);
-            if(twins)bossText.text=$"수압·전격 쌍성 · {d.Boss.Phase+1}단계 · {d.Boss.PatternLabel}";
-            if (ForwardPressureController.Instance.InDanger) progressText.text += "   ! 후방 위험 · 전진 !";
+            if (alive)
+            {
+                bossText.text = $"{d.Boss.DisplayName} · {d.Boss.Phase+1}단계";
+                bossFill.rectTransform.sizeDelta = new Vector2(Mathf.Round(688 * d.Boss.Health.CurrentHealth / d.Boss.Health.MaximumHealth), 12);
+            }
+            if (ForwardPressureController.Instance != null && ForwardPressureController.Instance.InDanger)
+                progressText.text += " · 후방 위험!";
         }
+
         private void LayoutBattleSides()
         {
-            if(battleLeft==null||battleRight==null)return;
-            // Use the actual cliff boundaries, not a fixed aspect-ratio assumption.
-            float unit=canvas.scaleFactor;
-            float left=BattleSideSpace.LeftPixels/unit,right=BattleSideSpace.RightPixels/unit;
-            float width=canvas.pixelRect.width/unit,height=canvas.pixelRect.height/unit;
-            Place(battleLeft,left,false);Place(battleRight,right,true);
-            battleLeft.gameObject.SetActive(!BossTestController.PanelVisible);
-            void Place(RectTransform rt,float available,bool isRight)
-            {
-                float scale=Mathf.Min(1,Mathf.Max(0,available-24)/280,(height-24)/1040);
-                rt.localScale=Vector3.one*scale;
-                rt.anchoredPosition=new Vector2((1920-width)*.5f+(isRight?width-12-280*scale:12),-(1080-height)*.5f-12);
-            }
+            if (battleProgress == null || battleResources == null || battleBoss == null) return;
+            float width = canvas.pixelRect.width / canvas.scaleFactor;
+            float height = canvas.pixelRect.height / canvas.scaleFactor;
+            float left = (1920 - width) * .5f, top = (1080 - height) * .5f;
+            float scale = Mathf.Min(1, Mathf.Max(1, width - 32) / 1024);
+            battleResources.localScale = Vector3.one * scale;
+            battleResources.anchoredPosition = new Vector2((1920 - 1024 * scale) * .5f, -(top + height - 16 - 76 * scale));
+            battleProgress.anchoredPosition = new Vector2(left + 16, -top - 16);
+            battleProgress.gameObject.SetActive(!BossTestController.PanelVisible);
+            // Keep boss health clear of the progress label on narrower windows.
+            battleBoss.localScale = Vector3.one * scale;
+            float bossTop = width < 1480 ? 100 : 16;
+            battleBoss.anchoredPosition = new Vector2((1920 - 720 * scale) * .5f, -top - bossTop);
         }
         private RectTransform SafePanel(string title)
         {

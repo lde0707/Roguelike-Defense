@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using UnityEngine;
 
 namespace Rushitadel.Progression
@@ -36,11 +36,7 @@ namespace Rushitadel.Progression
             return sockets[side];
         }
         private IEnumerator BarragePattern(int pattern)
-        {
-            if(pattern==7)yield return WovenStreams();
-            else if(pattern==8)yield return MovingGate();
-            else yield return PulseBattery();
-        }
+        { yield return RetroPattern(pattern); }
 
         // Two counter-rotating short streams form a readable weave, not a wall of random bullets.
         private IEnumerator WovenStreams()

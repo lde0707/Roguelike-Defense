@@ -1,4 +1,4 @@
-Shader "Rushitadel/ElementSprite"
+﻿Shader "Rushitadel/ElementSprite"
 {
  Properties { [PerRendererData] _MainTex("Sprite",2D)="white"{} _ElementColor("Element",Color)=(.65,.55,.8,1) _Pulse("Pulse",Float)=1 _Flash("Shot response",Range(0,1))=0 _RotationAA("Rotation edge coverage",Range(0,1))=0 }
  SubShader { Tags {"Queue"="Transparent" "RenderType"="Transparent" "RenderPipeline"="UniversalPipeline"} Cull Off ZWrite Off Blend SrcAlpha OneMinusSrcAlpha
@@ -43,14 +43,23 @@ Shader "Rushitadel/ElementSprite"
          // Keep the world diameter and central hit circle unchanged.
          float2 p=(floor(i.uv*24)+.5)/24-.5;
          float r=length(p);
-         c=half4(.12,.14,.20,r<=.5?1:0);
+         c=half4(.83,.86,.89,r<=.5?1:0);
+         if(r<.465)c.rgb=half3(.20,.24,.31);
          if(r<.45)c.rgb=half3(.69,.73,.78);
          if(r<.365)c.rgb=half3(.27,.31,.40);
          // Four symmetric armor seams remain readable while the unit rotates.
          if(r>.365 && r<.45 && min(abs(p.x),abs(p.y))<.025)c.rgb=half3(.27,.31,.40);
          if(r<.26)c.rgb=half3(.12,.14,.20);
-         if(r<.205)c.rgb=half3(.62,.47,.82);
+         if(r<.205)c.rgb=half3(.62,.55,.82)*clamp(_Pulse,.94,1.18);
          if((abs(p.x)<.025 && abs(p.y)<.125) || (abs(p.y)<.025 && abs(p.x)<.125))c.rgb=half3(.69,.73,.78);
+     }
+     else if(_CompactTurret>.5 && c.a>.5)
+     {
+         // One logical texel inside the silhouette: no sprite expansion or hitbox change.
+         float2 stepUV=float2(1.0/18.0,i.uv.y>.45?1.0/13.5:1.0/18.0);
+         float neighbor=min(min(tap(i.uv+float2(stepUV.x,0)).a,tap(i.uv-float2(stepUV.x,0)).a),
+                            min(tap(i.uv+float2(0,stepUV.y)).a,tap(i.uv-float2(0,stepUV.y)).a));
+         if(neighbor<.35)c.rgb=lerp(c.rgb,float3(.83,.86,.89),.9);
      }
      return c*i.c;
  }

@@ -158,6 +158,9 @@ namespace Rushitadel.Progression
         private void BeginBoss()
         {
             ClearProjectiles();
+            // Boss endurance is tuned from a full-health opening, including resumed bosses.
+            PlayerHealth.Instance.RestoreHealth(PlayerHealth.Instance.MaximumHealth);
+            PlayerHealEffect.Play(PlayerHealth.Instance.transform);
             State.phase = RunPhase.Boss; ForwardPressureController.Instance.HoldAdvance = true;
             var enemy = spawner.SpawnCampaignEnemy(Stage, true);
             Boss = enemy.GetComponent<CampaignBoss>();

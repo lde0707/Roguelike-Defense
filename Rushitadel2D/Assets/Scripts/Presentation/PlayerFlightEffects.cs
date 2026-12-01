@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using Rushitadel.Combat;
 using Rushitadel.Player;
 
@@ -21,7 +21,7 @@ namespace Rushitadel.Presentation
         private readonly Puff[] pool = new Puff[40];
         private int cursor, trailCursor;
         private Material effectMaterial;
-        private SpriteRenderer core, wake;
+        private SpriteRenderer core, wake, halo;
         private MaterialPropertyBlock wakeProperties;
         private PlayerAttackController attack;
         private PlayerPowerShotController power;
@@ -49,6 +49,8 @@ namespace Rushitadel.Presentation
             effectMaterial = new Material(shader);
             wakeProperties = new MaterialPropertyBlock();
             core = Make("Reactor breathing", 108);
+            halo = Make("Player visibility halo", 97);
+            halo.transform.localScale=Vector3.one*1.1f;
             wake = Make("Turbine slipstream", 99);
             wake.transform.localScale = Vector3.one * 1.52f;
             wakeProperties.SetFloat("_Mode", 4);
@@ -135,7 +137,9 @@ namespace Rushitadel.Presentation
         private void LateUpdate()
         {
             if (!initialized) return;
-            if (Time.timeScale <= 0 || health == null || !health.IsAlive)
+            bool alive=health!=null && health.IsAlive;
+            core.enabled=wake.enabled=halo.enabled=alive;
+            if (Time.timeScale <= 0 || !alive)
             {
                 lastPosition = transform.position;
                 if(health==null||!health.IsAlive)ClearMovementTrail();
@@ -157,10 +161,14 @@ namespace Rushitadel.Presentation
             HoverScale = 1+.004f*Mathf.Sin(clock*2.4f);
             core.transform.position = transform.position+VisualOffsetWorld;
             core.transform.localScale = Vector3.one*(.29f+flash*.15f);
-            var tint = art.EmissionColor; tint.a = .18f+flash*.42f; core.color=tint;
+            var tint = Color.Lerp(art.EmissionColor,new Color(.65f,.85f,.94f),.35f);
+            tint.a = .24f+.05f*Mathf.Sin(clock*2.4f)+flash*.35f; core.color=tint;
+            halo.transform.position=transform.position+VisualOffsetWorld;
+            halo.transform.localScale=Vector3.one*(1.1f+.045f*Mathf.Sin(clock*2.4f));
+            halo.color=new Color(.61f,.71f,.9f,.17f+.025f*Mathf.Sin(clock*2.4f)+flash*.07f);
             wake.transform.localPosition = new Vector3(0,-.025f,0);
             wake.transform.localRotation = Quaternion.Euler(0,0,clock*-18);
-            tint.a=.075f+Mathf.Clamp01(velocity.magnitude)*.025f; wake.color=tint;
+            tint.a=.15f+Mathf.Clamp01(velocity.magnitude)*.035f; wake.color=tint;
             if (velocity.sqrMagnitude>.16f && clock>=nextTrail)
             {
                 nextTrail=clock+.085f;
@@ -193,6 +201,9 @@ namespace Rushitadel.Presentation
         {
             foreach(var p in pool)if(p!=null)p.Sprite.enabled=false;
             ActiveMovementPuffs=ActivePuffs=0;lastPosition=transform.position;
+            if(core!=null)core.enabled=false;
+            if(wake!=null)wake.enabled=false;
+            if(halo!=null)halo.enabled=false;
         }
 
         private void OnDestroy()

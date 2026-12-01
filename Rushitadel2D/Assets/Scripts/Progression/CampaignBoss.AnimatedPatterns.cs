@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Linq;
 using UnityEngine;
 
@@ -8,6 +8,7 @@ namespace Rushitadel.Progression
     {
         private void CuePart(Transform source,float charge,float hold,float recover)
         {
+            if(source==null)return;
             var part=source.GetComponentInChildren<ThemeBossAnimation>();
             if(part==null)
             {
@@ -18,12 +19,7 @@ namespace Rushitadel.Progression
             if(part!=null)part.Cue(charge,hold,recover,Kind==BossKind.Ice?0:.5f,Kind==BossKind.Ice?.5f:1);
         }
         private IEnumerator AnimatedPattern(int pattern)
-        {
-            if(Kind==BossKind.Lava)yield return PalmCadence(pattern==6);
-            else if(Kind==BossKind.Ice)yield return RingDeployment(pattern==6);
-            else if(Kind==BossKind.Butterfly)yield return WingPulse(pattern==6);
-            else yield return CrystalRelay(pattern==6);
-        }
+        { yield return RetroPattern(pattern); }
 
         // A: palms unfold during the warning, remain open throughout emission, then close.
         private IEnumerator PalmCadence(bool ricochet)
