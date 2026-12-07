@@ -32,6 +32,15 @@ namespace Rushitadel.Progression
         private readonly EnemyController[] twinHealth=new EnemyController[2];
         public EnemyController TwinHealth(int side)=>side>=0&&side<2?twinHealth[side]:null;
         private bool TwinAlive(int side)=>Kind!=BossKind.Twins || twinHealth[side]!=null&&twinHealth[side].IsAlive;
+        private void SyncTwinDamage(float applied)
+        {
+            // Derive aggregate HP from the bodies instead of accumulating rounded damage.
+            // Fractional upgrade damage must not leave an untargetable root alive.
+            if(Health==null || !Health.IsAlive)return;
+            float remaining=0f;
+            foreach(var body in twinHealth)if(body!=null)remaining+=body.CurrentHealth;
+            Health.TakeDamage(Mathf.Max(0f,Health.CurrentHealth-remaining));
+        }
         private bool SourceAlive(Vector2 from)=>Kind!=BossKind.Twins || TwinAlive(from.x<transform.position.x?0:1);
         private Color Accent=>Kind==BossKind.Butterfly||Kind==BossKind.Lava?new Color(1,.3f,.08f):new Color(.15f,.8f,1);
         public Vector3 DamagePosition(Vector3 query)
@@ -70,7 +79,7 @@ namespace Rushitadel.Progression
                     var box=art.gameObject.AddComponent<BoxCollider2D>();box.isTrigger=true;box.size=art.sprite.bounds.size*.75f;
                     var individual=art.gameObject.AddComponent<EnemyController>();
                     individual.ConfigureRun(Health.MaximumHealth*.5f,0,true);
-                    individual.Damaged+=Health.TakeDamage;
+                    individual.Damaged+=SyncTwinDamage;
                     twinHealth[i]=individual;
                     Socket(new Vector2(i==0?-2:2,-.2f));
                 }

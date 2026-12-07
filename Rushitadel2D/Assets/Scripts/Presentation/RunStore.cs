@@ -53,7 +53,8 @@ namespace Rushitadel.Presentation
             for (int i = 1; i <= 3; i++) if (c.web[i] && !c.web[i-1]) return false;
             foreach (int theme in c.themeChoices) if (theme < 0 || theme > 4) return false;
             foreach (float v in new[] {data.health, data.power, data.playerX, data.playerY, data.cameraY, data.distance, data.seconds, data.turretAngle}) if (!float.IsFinite(v)) return false;
-            if (data.health <= 0 || data.health > Rushitadel.Progression.RandomPlayerWeb.MaximumHealth(c) || data.power < 0 || data.power > Rushitadel.Progression.RandomPlayerWeb.MaximumPower(c) || Math.Abs(data.playerX) > 5.4f || Math.Abs(data.playerY - data.cameraY) > 5f || data.distance < 0 || data.seconds < 0) return false;
+            // Match inGame cliff inner edges (+/-6.5) and camera half-height (5.4), including screen-edge checkpoints.
+            if (data.health <= 0 || data.health > Rushitadel.Progression.RandomPlayerWeb.MaximumHealth(c) || data.power < 0 || data.power > Rushitadel.Progression.RandomPlayerWeb.MaximumPower(c) || Math.Abs(data.playerX) > 6.5f || Math.Abs(data.playerY - data.cameraY) > 5.4f || data.distance < 0 || data.seconds < 0) return false;
             if(c.playerWeb!=null && System.Linq.Enumerable.Sum(System.Linq.Enumerable.Where(c.playerWeb.nodes,n=>n.owned),n=>n.cost)>c.spentXp)return false;
             error = null; return true;
         }

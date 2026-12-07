@@ -83,6 +83,7 @@ namespace Rushitadel.Combat
 
             float applied=Mathf.Min(currentHealth,amount);
             currentHealth = Mathf.Max(0f, currentHealth - amount);
+            Rushitadel.Presentation.CombatHitFeedback.EnemyHit(this, applied, !IsAlive);
             Damaged?.Invoke(applied);
             if (!IsAlive)
             {

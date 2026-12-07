@@ -1,0 +1,23 @@
+PASS invalid enemy hits emit nothing
+PASS accepted enemy damage produces feedback exactly once
+PASS feedback preserves combat clock and player position
+PASS enemy flash and pixel particles rendered
+PASS rapid fire uses fixed visual pools
+PASS rapid hit sounds throttled
+PASS enemy effects expire without leftover overlays
+PASS accepted player damage emits feedback
+PASS invulnerable followup produces no false hit
+PASS invalid player damage emits nothing
+PASS player silhouette and edge warning visible
+PASS heal and restore do not produce damage effects
+PASS fully absorbed shield hit has no health damage effect
+PASS environmental damage also signals actual health loss
+PASS all hit voices respect effects volume mute
+PASS paused game does not emit player feedback
+PASS lethal enemy impact emitted only once
+PASS fatal player damage keeps game over and feedback
+PASS fatal effects finish while game is paused
+PASS return to title destroys pooled feedback and voices
+PASS new run recreates clean feedback service
+PASS hit silhouette shader supported
+FINISHED checks=22 failures=0
