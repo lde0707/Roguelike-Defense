@@ -207,11 +207,28 @@ namespace Rushitadel.Presentation
         }
         private void ArtButton(string id, int row, Action action, bool enabled = true)
         {
-            string title = id == "Start" ? "새 게임" : id == "Continue" ? "이어하기" : id == "Settings" ? "설정" : "게임 종료";
-            var button = Button(content,title,720,340+row*116,480,96,()=>{if(!loading)action();},enabled);
-            button.name = id + "Button";
+            var art = Image(content, id + "Button", 720, 340 + row * 116, 480, 96,
+                enabled ? Color.white : new Color(.45f, .45f, .45f, 1), id + "_Normal");
+            art.preserveAspect = true;
+            var button = art.gameObject.AddComponent<Button>();
+            button.targetGraphic = art; button.interactable = enabled;
+            button.transition = Selectable.Transition.SpriteSwap;
+            button.spriteState = new SpriteState {
+                highlightedSprite = Resources.Load<Sprite>("TitleUI/" + id + "_Hover"),
+                selectedSprite = Resources.Load<Sprite>("TitleUI/" + id + "_Hover"),
+                pressedSprite = Resources.Load<Sprite>("TitleUI/" + id + "_Pressed"),
+                disabledSprite = art.sprite
+            };
+            button.onClick.AddListener(() => { if (!loading) { audioSource.PlayOneShot(clickClip); action?.Invoke(); } });
         }
-
+        private void TitleSlotsButton()
+        {
+            var border = Image(content, "Title Slots Border", 815, 900, 290, 55, new Color32(181,190,163,255));
+            var fill = Image(border.transform, "Title Slots Fill", 3, 3, 284, 49, new Color32(27,35,39,255));
+            var button = border.gameObject.AddComponent<Button>(); button.targetGraphic = fill;
+            Label(border.transform, "저장 슬롯", 0, 0, 290, 55, 24, TextAnchor.MiddleCenter).color = new Color32(181,190,163,255);
+            button.onClick.AddListener(() => { if (!loading) { audioSource.PlayOneShot(clickClip); ShowSlots(false); } });
+        }
         private RectTransform Panel(string title)
         {
             var border = Image(content, "Panel Border", 360, 110, 1200, 860, ink);
@@ -245,17 +262,17 @@ namespace Rushitadel.Presentation
         public void ShowTitle()
         {
             NewPage("title");
-            var logo = Image(content, "Logo", 650, 165, 620, 100, Color.white, "Logo");
+            var logo = Image(content, "Logo", 650, 175, 620, 100, Color.white, "Logo");
             logo.preserveAspect = true;
             logo.raycastTarget = false;
-            Label(content, "코어를 지키고 · 성채를 돌파하라", 610, 265, 700, 44, 25, TextAnchor.MiddleCenter);
+
             ArtButton("Start", 0, () => ShowSlots(true));
             ArtButton("Continue", 1, () => ShowSlots(false), RunStore.Latest() != null);
             ArtButton("Settings", 2, () => ShowSettings(ShowTitle));
             ArtButton("Quit", 3, () => ConfirmQuit(ShowTitle));
             Label(content, RunStore.Latest() == null ? "이어하기: 유효한 저장 데이터가 없습니다" : "이어하기: 최근 안전 저장 지점에서 재개", 650, 825, 620, 45, 21, TextAnchor.MiddleCenter);
             // This link also allows damaged slots to be inspected when Continue is disabled.
-            Button(content, "저장 슬롯", 815, 900, 290, 55, () => ShowSlots(false));
+            TitleSlotsButton();
             back = () => ConfirmQuit(ShowTitle);
         }
         public void ShowPause()
