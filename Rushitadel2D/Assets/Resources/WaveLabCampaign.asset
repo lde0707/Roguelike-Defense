@@ -13,3 +13,14 @@ MonoBehaviour:
   m_Name: WaveLabCampaign
   m_EditorClassIdentifier: Assembly-CSharp::Rushitadel.Progression.CampaignWaveSettings
   plan: {fileID: 11400000, guid: 55fee67580f640e4895cb4506ded8d4a, type: 2}
+  rewardBudgetPlan: {fileID: 11400000, guid: 55fee67580f640e4895cb4506ded8d4a, type: 2}
+  roundExperienceBudgets:
+  - 160
+  - 160
+  - 175
+  - 115
+  - 115
+  - 140
+  - 120
+  - 115
+  - 120

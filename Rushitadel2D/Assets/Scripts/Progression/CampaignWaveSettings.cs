@@ -10,6 +10,17 @@ namespace Rushitadel.Progression
     public sealed class CampaignWaveSettings : ScriptableObject
     {
         public WavePlan plan;
+        [Tooltip("총 XP 보상을 고정할 계획입니다. 다른 계획을 연결하면 기존 적별 보상을 사용합니다.")]
+        public WavePlan rewardBudgetPlan;
+        [Tooltip("라운드별 적·적탄 요격 보상의 합계입니다. 비워 두면 기존 적별 XP를 사용합니다.")]
+        public int[] roundExperienceBudgets = System.Array.Empty<int>();
+        public int RewardBudgetFor(WavePlan source, int index)
+        {
+            if (source == null || source != rewardBudgetPlan || roundExperienceBudgets == null ||
+                roundExperienceBudgets.Length != source.waves.Count || index < 0 || index >= roundExperienceBudgets.Length)
+                return -1;
+            return roundExperienceBudgets[index] >= 0 ? roundExperienceBudgets[index] : -1;
+        }
         public static bool Variant(EnemyProfile profile, out int variant)
         {
             variant=-1;
@@ -43,6 +54,26 @@ namespace Rushitadel.Progression
         }
     }
 
+    // Cumulative integer allocation preserves the exact round total even when spawn order changes.
+    public sealed class CampaignRoundRewardBudget
+    {
+        private readonly int budget;
+        private readonly long totalWeight;
+        private long consumedWeight;
+        private int paid;
+        public CampaignRoundRewardBudget(int budget, int totalWeight)
+        { this.budget = budget; this.totalWeight = System.Math.Max(1, totalWeight); }
+        public int Next(int variant)
+        {
+            int weight = variant >= 5 ? 35 : 20;
+            if (budget < 0) return weight;
+            consumedWeight = System.Math.Min(totalWeight, consumedWeight + weight);
+            int target = (int)(consumedWeight * budget / totalWeight);
+            int reward = target - paid; paid = target;
+            return reward;
+        }
+    }
+
     // CampaignDirector remains the only owner of round/boss/maintenance transitions.
     public sealed class CampaignWaveSchedule
     {
@@ -52,9 +83,10 @@ namespace Rushitadel.Progression
         private readonly double[] next;
         private double elapsed;
         private int spawned;
+        private readonly CampaignRoundRewardBudget rewardBudget;
         public int Total {get;}
         public bool TargetTimeReached=>wave.end!=WaveEnd.DurationAndCleared||elapsed>=wave.durationSeconds;
-        public CampaignWaveSchedule(WavePlan plan,int index)
+        public CampaignWaveSchedule(WavePlan plan,int index,int experienceBudget=-1)
         {
             wave=plan.waves[index];maximumAlive=plan.maximumAlive;maximumElites=plan.maximumElites;
             Total=wave.groups.Sum(g=>g.count);
@@ -64,6 +96,8 @@ namespace Rushitadel.Progression
                 next[j]=wave.groups[j].startSeconds+1.5;
                 CampaignWaveSettings.Variant(wave.groups[j].enemy,out variants[j]);
             }
+            int weight = wave.groups.Select((g, j) => g.count * (variants[j] >= 5 ? 35 : 20)).Sum();
+            rewardBudget = new CampaignRoundRewardBudget(experienceBudget, weight);
         }
         public int Tick(EnemySpawner spawner,int stage,float deltaTime)
         {
@@ -79,6 +113,7 @@ namespace Rushitadel.Progression
                     if(variants[j]>=5&&Object.FindObjectsByType<EnemyArchetype>(FindObjectsSortMode.None).Count(e=>e.Elite)>=maximumElites)break;
                     var enemy=spawner.SpawnCampaignEnemy(stage,false,variants[j],group.enemy.prefab);
                     if(enemy==null)break;
+                    enemy.ConfigureExperienceReward(rewardBudget.Next(variants[j]));
                     emitted[j]++;spawned++;batch++;
                 }
                 if(batch>0)next[j]=elapsed+group.intervalSeconds;

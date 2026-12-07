@@ -39,6 +39,10 @@ namespace Rushitadel.Combat
             if (stationary) { moveSpeed = 0; contactDamage = 0; }
         }
 
+        // Set once by the campaign scheduler before the spawned enemy can award interception XP.
+        // Never reset health or revoke XP that has already been paid.
+        public void ConfigureExperienceReward(int xp) => dropValue = Mathf.Max(interceptionXp, xp);
+
         public bool IsAlive => currentHealth > 0f;
         public float CurrentHealth => currentHealth;
         public float MaximumHealth => maxHealth;

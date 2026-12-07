@@ -151,7 +151,7 @@ namespace Rushitadel.Progression
                 else Debug.LogWarning("웨이브 설계 연결 오류: 기존 편성 사용. " + string.Join(" / ",issues));
             }
             State.phase = RunPhase.Round; Spawned = 0; nextSpawn = Time.time + 1.5f;
-            designedRound=designedPlan!=null?new CampaignWaveSchedule(designedPlan,(Stage-1)*3+Round-1):null;
+            designedRound=designedPlan!=null?new CampaignWaveSchedule(designedPlan,(Stage-1)*3+Round-1,design.RewardBudgetFor(design.plan,(Stage-1)*3+Round-1)):null;
             ForwardPressureController.Instance.HoldAdvance = false;
             GameFrontend.Instance.ShowBattle();
         }
