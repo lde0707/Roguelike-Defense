@@ -15,10 +15,19 @@ namespace Rushitadel.Combat
             PressureTheme.Grass=>"Grass",PressureTheme.Fire=>"Lava",PressureTheme.Ice=>"Ice",_=>"WaterElectric"};
         private static readonly Dictionary<string,Sprite> sprites=new();
         private static readonly Dictionary<Texture2D,Material> materials=new();
+        // Domain reload is disabled in this project: managed dictionaries survive Stop/Play,
+        // but their runtime Unity objects do not. Start every player session with fresh caches.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetArtCache()
+        {
+            foreach(var sprite in sprites.Values)if(sprite!=null)Destroy(sprite);
+            foreach(var material in materials.Values)if(material!=null)Destroy(material);
+            sprites.Clear();materials.Clear();
+        }
         public static Sprite Load(PressureTheme theme,int variant)
         {
             string path=ThemeFolder(theme)+"/"+(variant<5?"N0"+(variant+1):"E0"+(variant-4));
-            if(sprites.TryGetValue(path,out var sprite)&&sprite!=null)return sprite;
+            if(sprites.TryGetValue(path,out var sprite)&&sprite!=null&&sprite.texture!=null)return sprite;
             var tex=Resources.Load<Texture2D>("EnemyArt/"+path);
             if(tex==null){Debug.LogError("Missing enemy art "+path);return null;}
             return sprites[path]=Sprite.Create(tex,new Rect(0,0,32,32),Vector2.one*.5f,32);
@@ -35,7 +44,7 @@ namespace Rushitadel.Combat
             transform.localScale=Vector3.one*(Elite?1.22f:1f);
             var sr=GetComponent<SpriteRenderer>();sr.sprite=Load(theme,Variant);sr.color=Color.white;sr.sortingOrder=100;
             var texture=sr.sprite.texture;
-            if(!materials.TryGetValue(texture,out var material))
+            if(!materials.TryGetValue(texture,out var material)||material==null||material.shader==null)
                 materials[texture]=material=new Material(Shader.Find("Sprites/Default")){mainTexture=texture};
             sr.sharedMaterial=material;
             foreach(var c in GetComponents<Collider2D>())c.enabled=false;

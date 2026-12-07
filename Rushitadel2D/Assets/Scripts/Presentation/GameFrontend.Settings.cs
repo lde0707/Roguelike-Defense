@@ -25,9 +25,14 @@ namespace Rushitadel.Presentation
         }
         private void DrawSettings()
         {
-            NewPage("settings", UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Title");
-            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "Title")
-                Image(content, "Shade", 0, 0, 1920, 1080, new Color(0, 0, 0, 0.8f));
+            // Preserve the actual title artwork; gameplay remains rendered by its camera.
+            NewPage("settings", false, UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Title");
+            var shade = Image(canvas.transform, "Settings Shade", 0, 0, 1920, 1080, new Color(0, 0, 0, .6f));
+            shade.rectTransform.anchorMin = Vector2.zero;
+            shade.rectTransform.anchorMax = Vector2.one;
+            shade.rectTransform.offsetMin = shade.rectTransform.offsetMax = Vector2.zero;
+            // Full viewport input blocker and dimmer, beneath the undimmed settings panel.
+            shade.transform.SetSiblingIndex(content.GetSiblingIndex());
             var p = Panel("설정");
             var tabs = new[] {"표시", "사운드", "조작"};
             for (int i = 0; i < tabs.Length; i++)

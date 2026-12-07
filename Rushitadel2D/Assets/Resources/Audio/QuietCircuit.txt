@@ -1,0 +1,5 @@
+Quiet Circuit — original instrumental composition for Rushitadel.
+Generated specifically for this project; no external samples, recordings or melodies used.
+100 BPM, 32 bars / 76.8 seconds, stereo 22050 Hz PCM.
+Triangle-like lead, soft sine bass/pads, filtered synthetic percussion; circular tails for looping.
+Source: Docs/Audio/compose_bgm.py. Intended base gain: 0.38, before user music/master controls.

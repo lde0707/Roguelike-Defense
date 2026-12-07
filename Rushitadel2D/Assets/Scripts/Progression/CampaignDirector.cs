@@ -25,6 +25,7 @@ namespace Rushitadel.Progression
         public PlayerWebGraph playerWeb;
         public int[] themeChoices = new int[2];
         public bool recovered;
+        public bool pendingBossWeb;
         public void EnsureTurretSlots()
         {
             // Expand old five-slot saves without losing purchased forms or ranks.
@@ -171,7 +172,7 @@ namespace Rushitadel.Progression
             ForwardPressureController.Instance.HoldAdvance = true;
             // Collect the final XP and resolve earned upgrades before advancing automatically.
             if (FindObjectsByType<ExperiencePickup>(FindObjectsSortMode.None).Length > 0 || PendingAugments > 0) return;
-            if (State.phase == RunPhase.Boss) State.defeatedBosses++;
+            if (State.phase == RunPhase.Boss) { State.defeatedBosses++; State.pendingBossWeb=true; }
             State.phase = RunPhase.Maintenance;
             CompleteRoundRecovery();
         }
@@ -183,6 +184,12 @@ namespace Rushitadel.Progression
             PlayerHealth.Instance.RestoreHealth(PlayerHealth.Instance.MaximumHealth);
             PlayerHealEffect.Play(PlayerHealth.Instance.transform);
             State.recovered=true;
+            if(State.pendingBossWeb)
+            {
+                SaveCheckpoint("보스 격파 · 플레이어 Web");
+                GameFrontend.Instance.ShowBossWeb(this);
+                return;
+            }
             Depart();
         }
         public static void ClearProjectiles()
@@ -229,9 +236,15 @@ namespace Rushitadel.Progression
             if (type == 1) { var power = PlayerHealth.Instance.GetComponent<PlayerPower>(); power.RestorePower(power.CurrentPower + 50, false); }
             State.recovered = true; SaveCheckpoint("안전 정비 · 회복 확정");
         }
+        public void FinishBossWeb()
+        {
+            if(State.phase!=RunPhase.Maintenance||!State.pendingBossWeb||PendingAugments>0||!PlayerHealth.Instance.IsAlive)return;
+            State.pendingBossWeb=false;
+            Depart();
+        }
         public void Depart()
         {
-            if (State.phase != RunPhase.Maintenance || !State.recovered || PendingAugments > 0) return;
+            if (State.phase != RunPhase.Maintenance || !State.recovered || PendingAugments > 0 || State.pendingBossWeb) return;
             if (Round < 3) { Round++; State.phase = RunPhase.Round; SaveCheckpoint("다음 라운드 시작점"); BeginRound(); }
             else if (Stage < 3)
             {

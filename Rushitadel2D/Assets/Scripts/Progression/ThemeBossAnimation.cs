@@ -13,6 +13,20 @@ namespace Rushitadel.Progression
             public readonly Dictionary<Sprite,Vector2[]> palms=new();
         }
         private static readonly Dictionary<string,Clip> cache=new();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetClipCache()
+        {
+            foreach(var clip in cache.Values)ReleaseClip(clip);
+            cache.Clear();
+        }
+        private static void ReleaseClip(Clip clip)
+        {
+            if(clip==null)return;
+            foreach(var sprite in clip.idle.Concat(clip.attack))
+                if(sprite!=null){if(sprite.texture!=null)Destroy(sprite.texture);Destroy(sprite);}
+        }
+        private static bool ClipIsAlive(Clip clip)=>clip!=null&&clip.idle.Length>0&&
+            clip.idle.All(frame=>frame!=null&&frame.texture!=null)&&clip.attack.All(frame=>frame!=null&&frame.texture!=null);
         private Clip clip;
         private SpriteRenderer renderer2D;
         private CampaignBoss owner;
@@ -105,7 +119,12 @@ namespace Rushitadel.Progression
         }
         private static Clip Load(string type,string idlePrefix,string attackPrefix)
         {
-            string key=type+idlePrefix+attackPrefix;if(cache.TryGetValue(key,out var existing))return existing;
+            string key=type+idlePrefix+attackPrefix;
+            if(cache.TryGetValue(key,out var existing))
+            {
+                if(ClipIsAlive(existing))return existing;
+                ReleaseClip(existing);
+            }
             var all=Resources.LoadAll<Texture2D>("ThemeContent/"+type+"/Boss");
             Texture2D[] Frames(string prefix)=>string.IsNullOrEmpty(prefix)?Array.Empty<Texture2D>():all.Where(t=>t.name.StartsWith(prefix)&&int.TryParse(t.name.Substring(prefix.Length),out _)).OrderBy(t=>int.Parse(t.name.Substring(prefix.Length))).ToArray();
             var idle=Frames(idlePrefix);var attack=Frames(attackPrefix);

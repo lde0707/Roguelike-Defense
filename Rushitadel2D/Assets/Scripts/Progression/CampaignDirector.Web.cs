@@ -19,7 +19,9 @@ namespace Rushitadel.Progression
         {
             if(!CanBuyNode(index,out _))return false;
             var n=State.playerWeb.nodes[index];n.owned=true;State.spentXp+=n.cost;
-            ApplyBuild();return true; // Persist together with the next safe round checkpoint.
+            ApplyBuild();
+            if(State.pendingBossWeb)SaveCheckpoint("보스 격파 · Web 강화");
+            return true; // During combat, persist at the next safe round checkpoint.
         }
     }
 }

@@ -22,6 +22,24 @@ namespace Rushitadel.Presentation
         readonly System.Random random=new System.Random(725);
         Image[] edges=new Image[4];Material silhouette;Texture2D pixelTexture,ringTexture;Sprite pixel,ring;
         int particleCursor,playerParticleCursor,flashCursor,playerFlashCursor,voiceCursor;
+        readonly AudioSource[] breakVoices=new AudioSource[3];
+        readonly AudioClip[] breaks=new AudioClip[3];
+        int breakVoiceCursor;
+        float nextBreakSound;
+        public int ProjectileBreaksShown{get;private set;}
+        public int ProjectileBreakSoundsPlayed{get;private set;}
+        public static void ProjectileBroken(Vector3 position)
+        {
+            if(!Application.isPlaying||Time.timeScale<=0)return;
+            var feedback=Get();feedback.ProjectileBreaksShown++;
+            if(Time.unscaledTime<feedback.nextBreakSound)return;
+            feedback.nextBreakSound=Time.unscaledTime+.065f;
+            feedback.Burst(position,new Color(.87f,.94f,1),3,false,false);
+            var voice=feedback.breakVoices[feedback.breakVoiceCursor++%feedback.breakVoices.Length];
+            voice.Stop();voice.pitch=.96f+(float)feedback.random.NextDouble()*.08f;
+            voice.PlayOneShot(feedback.breaks[feedback.random.Next(feedback.breaks.Length)],.28f);
+            feedback.ProjectileBreakSoundsPlayed++;
+        }
         float nextHitSound,nextKillSound,nextEnemyBurst,nextPlayerSound,edgeAge=1,edgeDuration=.28f;
         public static CombatHitFeedback Instance{get;private set;}
         public int EnemyHitsShown{get;private set;}public int PlayerHitsShown{get;private set;}
@@ -51,6 +69,7 @@ namespace Rushitadel.Presentation
             for(int i=0;i<particles.Length;i++)particles[i]=new Particle{view=View("Impact particle",130)};
             for(int i=0;i<flashes.Length;i++){flashes[i]=new Flash{view=View("Hit silhouette",125)};flashes[i].view.sharedMaterial=silhouette;}
             for(int i=0;i<voices.Length;i++)voices[i]=Voice();playerVoice=Voice();
+            for(int i=0;i<breaks.Length;i++){breakVoices[i]=Voice();breaks[i]=Sound("Projectile break "+i,.095f,520+i*35,.12f);}
             for(int i=0;i<hits.Length;i++)hits[i]=Sound("Metal hit "+i,.13f,380+i*53,.25f);
             for(int i=0;i<kills.Length;i++)kills[i]=Sound("Armor break "+i,.23f,105+i*22,.5f);
             for(int i=0;i<hurts.Length;i++)hurts[i]=Sound("Player damage "+i,.26f,160+i*35,.32f);
@@ -119,6 +138,6 @@ namespace Rushitadel.Presentation
             foreach(var f in flashes){if(!f.view.enabled)continue;f.remaining-=dt;if(f.remaining<=0||f.source==null||!f.source.enabled){f.view.enabled=false;f.source=null;continue;}SyncFlash(f);var c=f.view.color;c.a=.7f*f.remaining/f.duration;f.view.color=c;ActiveFlashes++;}
             edgeAge+=dt;HurtOpacity=Mathf.Clamp01(1-edgeAge/edgeDuration)*.22f;foreach(var e in edges)e.color=new Color(.9f,.18f,.12f,HurtOpacity);
         }
-        void OnDestroy(){if(Instance==this)Instance=null;foreach(var c in hits)if(c!=null)Destroy(c);foreach(var c in kills)if(c!=null)Destroy(c);foreach(var c in hurts)if(c!=null)Destroy(c);if(silhouette!=null)Destroy(silhouette);if(pixel!=null)Destroy(pixel);if(ring!=null)Destroy(ring);if(pixelTexture!=null)Destroy(pixelTexture);if(ringTexture!=null)Destroy(ringTexture);}
+        void OnDestroy(){foreach(var c in breaks)if(c!=null)Destroy(c);if(Instance==this)Instance=null;foreach(var c in hits)if(c!=null)Destroy(c);foreach(var c in kills)if(c!=null)Destroy(c);foreach(var c in hurts)if(c!=null)Destroy(c);if(silhouette!=null)Destroy(silhouette);if(pixel!=null)Destroy(pixel);if(ring!=null)Destroy(ring);if(pixelTexture!=null)Destroy(pixelTexture);if(ringTexture!=null)Destroy(ringTexture);}
     }
 }

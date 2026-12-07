@@ -28,6 +28,7 @@ namespace Rushitadel.Presentation
         {
             if(properties==null)properties=new MaterialPropertyBlock();
             phase=(nextPhase++%97)*.13f;source=renderer;projectile=GetComponent<EnemyProjectileController>();
+            HostileProjectileOutline.Attach(renderer);
             ResetHistory();Acquire();
         }
         private void Acquire()

@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using Rushitadel.Combat;
@@ -14,7 +14,7 @@ namespace Rushitadel.Progression
         private const float CorridorHalfWidth = .95f;
         private static readonly string[] RetroNames = {
             "꽃잎 개화", "조준 부채", "쌍나선", "계단 탄막", "별빛 장미",
-            "교대 광선", "결정 연사", "물결 직조", "열리는 탄문", "삼박 광선",
+            "교대 삼연 광선", "결정 연사", "물결 직조", "열리는 탄문", "연쇄 삼연 광선",
             "호위 편대", "예고 돌진", "대칭 피날레" };
 
         private void ClearRetroProjectiles()
@@ -73,7 +73,8 @@ namespace Rushitadel.Progression
             PatternLabel=theme+" · "+RetroNames[pattern];
             for(int side=0;side<2;side++){var source=RetroSource(side);if(source!=null)CuePart(source,1.35f,4,.5f);}
             // A short, quiet mint marker identifies the opening without obscuring bullets.
-            for(int side=-1;side<=1;side+=2)
+            bool laserPhrase=pattern==5||pattern==9||((Kind==BossKind.Lava||Kind==BossKind.Twins)&&(pattern==10||pattern==12));
+            if(!laserPhrase)for(int side=-1;side<=1;side+=2)
                 RetroGuide(new Vector2(RetroSafeX+side*CorridorHalfWidth,retroBottom+1),new Vector2(RetroSafeX+side*CorridorHalfWidth,retroTop),1.35f,new Color(.65f,.85f,.73f,.38f));
             yield return new WaitForSeconds(1.35f);
             switch(pattern)
@@ -106,6 +107,9 @@ namespace Rushitadel.Progression
                     for(int n=0;n<24;n++)
                     {
                         float a=n*15+wave*(rose?11:5)*(side==0?1:-1);
+                        if(Kind==BossKind.Lava)a+=(wave%2)*7.5f;
+                        if(Kind==BossKind.Ice)a=Mathf.Round(a/10)*10;
+                        if(Kind==BossKind.Twins)a+=side==0?wave*4:-wave*4;
                         float speed=1.65f+.55f*(1+Mathf.Cos(n*Mathf.PI/12*petals))*.5f;
                         RetroFire(source.position,a,side,speed);
                     }
@@ -131,15 +135,38 @@ namespace Rushitadel.Progression
 
         private IEnumerator RetroStreams(bool weave)
         {
-            for(int wave=0;wave<12+Phase*3;wave++)
+            // Different emitter choreography, not just recoloured copies of one spiral.
+            int beats=16+Phase*2;
+            for(int beat=0;beat<beats;beat++)
             {
                 for(int side=0;side<2;side++)
                 {
                     var source=RetroSource(side);if(source==null)continue;
-                    float angle=(side==0?1:-1)*(weave?Mathf.Sin(wave*.4f)*54:wave*15-80);
-                    for(int arm=-1;arm<=1;arm++)RetroFire(source.position,angle+arm*(weave?19:120),side,2.05f);
+                    float mirror=side==0?1:-1;
+                    if(Kind==BossKind.Butterfly)
+                    {
+                        float angle=mirror*(weave?Mathf.Sin(beat*.36f)*55:beat*12-80);
+                        for(int arm=-1;arm<=1;arm++)RetroFire(source.position,angle+arm*28,side,1.85f,.10f);
+                    }
+                    else if(Kind==BossKind.Lava)
+                    {
+                        if(beat%4==3)continue; // three drum hits, one breath
+                        float angle=mirror*(-48+(beat/4)*24+(beat%3)*8);
+                        for(int arm=-1;arm<=1;arm++)RetroFire(source.position,angle+arm*17,side,2.15f,.11f);
+                    }
+                    else if(Kind==BossKind.Ice)
+                    {
+                        if(beat%2!=0)continue;
+                        for(int arm=0;arm<6;arm++)RetroFire(source.position,arm*60+mirror*beat*7,side,1.75f+(beat%4)*.12f,.11f);
+                    }
+                    else
+                    {
+                        float angle=mirror*Mathf.Sin(beat*.38f)*58;
+                        // Water draws wide slow ribbons; electricity threads faster needles.
+                        for(int arm=-1;arm<=1;arm++)RetroFire(source.position,angle+arm*(side==0?24:14),side,side==0?1.8f:2.3f,side==0?.12f:.085f);
+                    }
                 }
-                yield return new WaitForSeconds(Kind==BossKind.Lava?.22f:.27f);
+                yield return new WaitForSeconds(Kind==BossKind.Lava?.25f:.24f);
             }
         }
 
@@ -176,24 +203,41 @@ namespace Rushitadel.Progression
                 for(int side=0;side<2;side++)
                 {
                     var source=RetroSource(side);if(source==null)continue;
-                    for(int n=-7;n<=7;n++)RetroFire(source.position,n*10+(side==0?1:-1)*wave*3,side,2.0f);
+                    int opening=(wave%3-1)*3;
+                    for(int n=-7;n<=7;n++)
+                        if(Mathf.Abs(n-opening)>1)
+                            RetroFire(source.position,n*10+(side==0?1:-1)*wave*3,side,1.9f);
                 }
                 yield return new WaitForSeconds(.9f);
             }
         }
 
-        private IEnumerator RetroBeams(int pulses)
+        private IEnumerator RetroBeams(int salvos)
         {
-            for(int pulse=0;pulse<pulses;pulse++)
+            // Each salvo has its own 950 ms warning. Three short flashes share one
+            // sampled target, with harmless gaps; there is no tracking after release.
+            const float on=.30f, gap=.28f, warning=.95f;
+            float hold=(3*on+2*gap)*CombatTempo.SpeedMultiplier;
+            for(int salvo=0;salvo<salvos;salvo++)
             {
-                int side=pulse%2;var source=RetroSource(side);if(source==null)continue;
-                // Slant outward when an emitter overlaps the opening. No live tracking/sweep.
-                float sign=source.position.x<RetroSafeX?-1:1;
-                Vector2 direction=new Vector2(sign*.65f,-1).normalized;
-                if(RetroClear(source.position,direction,.6f))Laser(source,PartBeam(side),direction,.23f,.65f,0,Accent,1.65f);
-                yield return new WaitForSeconds(1.7f);
-                for(int n=-5;n<=5;n++)RetroFire(source.position,n*18,side,2.1f);
-                yield return new WaitForSeconds(.6f);
+                int side=salvo%2;
+                var source=RetroSource(side);
+                if(source==null){side=1-side;source=RetroSource(side);}
+                if(source==null)yield break;
+                var player=Rushitadel.Player.PlayerHealth.Instance;
+                var camera=Camera.main;
+                Vector2 target=player!=null?(Vector2)player.transform.position:
+                    new Vector2(camera!=null?camera.transform.position.x:0,retroBottom+2);
+                // Never silently reject an aimed attack because it crosses the bullet
+                // lane. The orange ray explicitly warns that this attack requires a dodge.
+                var beam=Laser(source,PartBeam(side),(target-(Vector2)source.position).normalized,
+                    Kind==BossKind.Lava?.29f:.24f,hold,0,Accent,warning*CombatTempo.SpeedMultiplier);
+                if(beam!=null)beam.SetPulseTarget(target,on,gap);
+                yield return new WaitForSeconds(warning+BossLaser.PilotSeconds/CombatTempo.SpeedMultiplier
+                    +hold/CombatTempo.SpeedMultiplier+BossLaser.FadeSeconds/CombatTempo.SpeedMultiplier+.16f);
+                // Brief punctuation, not a second simultaneous wall while dodging beams.
+                for(int n=-4;n<=4;n++)RetroFire(source.position,n*20+salvo*7,side,1.9f);
+                yield return new WaitForSeconds(.28f);
             }
         }
 

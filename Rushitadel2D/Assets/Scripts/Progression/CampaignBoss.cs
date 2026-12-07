@@ -55,7 +55,7 @@ namespace Rushitadel.Progression
             prefab=template;stage=level;Health=GetComponent<EnemyController>();
             var theme=selectedTheme ?? (ForwardPressureController.Instance!=null?ForwardPressureController.Instance.Theme:PressureTheme.Grass);
             Kind=theme==PressureTheme.Grass?BossKind.Butterfly:theme==PressureTheme.Fire?BossKind.Lava:theme==PressureTheme.Ice?BossKind.Ice:BossKind.Twins;
-            BuildArt();StartCoroutine(RunPatterns());
+            BuildArt();gameObject.AddComponent<Rushitadel.Presentation.BossPhaseFeedback>().Configure(this);StartCoroutine(RunPatterns());
         }
         private Transform Socket(Vector2 offset)
         {var go=new GameObject("Emitter "+sockets.Count);go.transform.SetParent(transform,false);go.transform.localPosition=offset;sockets.Add(go.transform);return go.transform;}
@@ -113,7 +113,7 @@ namespace Rushitadel.Progression
             var shot=Instantiate(prefab,transform.position+(Vector3)homes[i],Quaternion.identity);
             shot.gameObject.SetActive(true);shot.ConfigureBoss(Kind==BossKind.Ice?160:100,0,.28f,10000,0,0);shot.SetRewardOwner(Health);shot.Launch(Vector2.up);
             BossArt.Shot(shot.gameObject,Kind==BossKind.Ice?"Ice/01-ring-boomerang":"Butterfly/Drone",Kind==BossKind.Ice?1.35f:.65f,false);
-            var partArt=shot.GetComponentsInChildren<SpriteRenderer>().Last(s=>s.enabled);
+            var partArt=shot.GetComponentsInChildren<SpriteRenderer>().Last(s=>s.enabled && s.GetComponent<Rushitadel.Presentation.HostileProjectileOutline>()==null);
             partArt.gameObject.AddComponent<ThemeBossAnimation>().Configure(this,partArt,Kind==BossKind.Ice?"B":"C",
                 Kind==BossKind.Ice?"boss_Type_B_weapon_idle_":"boss_Type_C_fly_",
                 Kind==BossKind.Ice?"boss_Type_B_weapon_attack_":null,(Kind==BossKind.Ice?1.35f:.65f)/Mathf.Abs(shot.transform.lossyScale.x));
@@ -146,7 +146,7 @@ namespace Rushitadel.Progression
         {
             if(prefab==null||Health==null||!Health.IsAlive||!SourceAlive(from)||bullets.Count(x=>x!=null)>=110)return null;
             var shot=Instantiate(prefab,from,Quaternion.identity);shot.gameObject.SetActive(true);
-            shot.ConfigureBoss(hp*(1.35f+.15f*(stage-1)),speed*(1+.06f*(stage-1)),radius,7,bounces,BossBalance.ProjectileDamage);shot.SetRewardOwner(Health);shot.Launch(direction);
+            shot.ConfigureBoss(hp*(1.35f+.15f*(stage-1)),speed*(1+.06f*(stage-1)),radius,7,bounces,BossBalance.ProjectileDamage);shot.RequireTwoHits();shot.SetRewardOwner(Health);shot.Launch(direction);
             BossArt.Shot(shot.gameObject,asset,radius*2.5f,true,true);
             var motion=shot.gameObject.AddComponent<BossShotMotion>();motion.Owner=this;motion.Turn=turn;motion.ReturnAfter=returnAfter;motion.SplitAfter=splitAfter;motion.ChildArt=child;
             bullets.Add(shot);ShotsFired++;return shot;
@@ -167,7 +167,12 @@ namespace Rushitadel.Progression
             while(Health!=null&&Health.IsAlive)
             {
                 int phase=Phase;
-                int[] rotation=phase==0?new[]{10,7,0,11,5,9,1,12,8}:phase==1?new[]{11,8,5,12,2,9,10,6,7,1,3}:new[]{12,9,10,7,4,11,8,6,2,5,3,0};
+                int[] rotation=Kind==BossKind.Butterfly?new[]{0,10,7,1,11,2,5,12,4}:
+                    Kind==BossKind.Lava?new[]{2,5,3,1,9,8,4,12}:
+                    Kind==BossKind.Ice?new[]{6,8,10,5,11,3,4,12}:
+                    new[]{7,5,1,8,9,2,3,12};
+                // Later phases vary entry point as well as emission count.
+                if(phase>0 && phase!=lastPhase)step=phase*2;
                 int p=phase!=lastPhase?(phase==2?6:phase==1?5:0):rotation[step++%rotation.Length];
                 lastPhase=phase;
                 if(PreviewPattern>=0)p=Mathf.Clamp(PreviewPattern,0,12);

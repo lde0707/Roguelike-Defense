@@ -16,6 +16,11 @@ namespace Rushitadel.Combat
         private CircleCollider2D hitbox;
         private Vector2 direction;
         private float health;
+        private int remainingBreakHits;
+        public int RemainingBreakHits => remainingBreakHits;
+        // Called only for emitted boss bullets, never ordinary shots or boss body parts.
+        public void RequireTwoHits() { remainingBreakHits = 2; }
+
         private float remainingLifetime;
         private bool flying;
         private EnemyController rewardOwner;
@@ -58,7 +63,7 @@ namespace Rushitadel.Combat
         public int MaximumBounces=>maximumBounces;
         public void ConfigureBoss(float hp, float velocity, float radius, float seconds, int bounces, float hitDamage=12)
         {
-            maximumHealth=health=hp; speed=velocity; collisionRadius=radius;
+            maximumHealth=health=hp; remainingBreakHits=0; speed=velocity; collisionRadius=radius;
             lifetime=seconds; maximumBounces=bounces; damage=hitDamage;
             hitbox.radius=radius/Mathf.Max(.0001f,Mathf.Abs(transform.lossyScale.x));
         }
@@ -192,9 +197,15 @@ namespace Rushitadel.Combat
         public void TakeDamage(float amount)
         {
             if (!IsAlive || Time.timeScale <= 0f || !float.IsFinite(amount) || amount <= 0f) return;
-            health = Mathf.Max(0f, health - amount*DamageMultiplier);
+            if (remainingBreakHits > 0)
+            {
+                remainingBreakHits--;
+                health = remainingBreakHits == 0 ? 0f : maximumHealth * .5f;
+            }
+            else health = Mathf.Max(0f, health - amount*DamageMultiplier);
             if (!IsAlive)
             {
+                Rushitadel.Presentation.CombatHitFeedback.ProjectileBroken(transform.position);
                 if (volleyCore) volleyGroup?.BreakCore();
                 if (rewardOwner != null) rewardOwner.RewardInterception(maximumHealth, transform.position);
                 Finish();

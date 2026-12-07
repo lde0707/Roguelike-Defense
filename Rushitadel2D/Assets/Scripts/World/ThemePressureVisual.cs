@@ -12,6 +12,13 @@ namespace Rushitadel.World
         [SerializeField] private Sprite circle;
         [SerializeField] private bool rear;
         private static readonly Dictionary<string,Sprite[]> frames=new();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetFrameCache()
+        {
+            foreach(var sequence in frames.Values)
+                if(sequence!=null)foreach(var frame in sequence)if(frame!=null)Destroy(frame);
+            frames.Clear();
+        }
         private SpriteRenderer strip;
         private Material stripMaterial;
         private Sprite[] sequence;
@@ -31,7 +38,7 @@ namespace Rushitadel.World
             if(fill!=null)fill.enabled=false;
             if(accents!=null)foreach(var accent in accents)if(accent!=null)accent.enabled=false;
             string folder=ThemeFolder(value);
-            if(!frames.TryGetValue(folder,out sequence))
+            if(!frames.TryGetValue(folder,out sequence)||sequence==null||sequence.Length==0||System.Array.Exists(sequence,frame=>frame==null||frame.texture==null))
             {
                 sequence=new Sprite[12];
                 for(int i=0;i<sequence.Length;i++)

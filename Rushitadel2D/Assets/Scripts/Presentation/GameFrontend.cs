@@ -112,7 +112,7 @@ namespace Rushitadel.Presentation
             if (page == "game") { ShowPause(); return; }
             back?.Invoke();
         }
-        private void NewPage(string name, bool backdrop = true)
+        private void NewPage(string name, bool backdrop = true, bool preserveBackdrop = false)
         {
             EnsureTitleMaterials();
             if(page == "result" && name != "result" && audioSource != null) audioSource.Stop();
@@ -129,23 +129,21 @@ namespace Rushitadel.Presentation
             }
             foreach (Transform child in canvas.transform.Cast<Transform>().ToArray())
             {
+                if (preserveBackdrop && child.name == "Background") continue;
                 child.gameObject.SetActive(false);
                 if(Application.isPlaying)Destroy(child.gameObject);else DestroyImmediate(child.gameObject);
             }
             modal = null;
             content = Rect(canvas.transform, "Page " + name, 0, 0, 1920, 1080);
             CenterPage(content);
-            if (backdrop)
+            if (backdrop || (preserveBackdrop && canvas.transform.Find("Background") == null))
             {
                 var art = Image(canvas.transform, "Background", 0, 0, 1920, 1080, new Color(0.32f, 0.34f, 0.4f), "Background");
                 art.rectTransform.anchorMin = Vector2.zero; art.rectTransform.anchorMax = Vector2.one;
                 art.rectTransform.offsetMin = art.rectTransform.offsetMax = Vector2.zero;
                 art.transform.SetAsFirstSibling();
                 art.raycastTarget = false;
-                art.sprite = RetroUiArt.Theme(5);
-                art.color = new Color(.55f,.59f,.65f,1);
-                // Atlas UVs must not scroll into adjacent theme tiles.
-                art.material = null;
+                // Keep the original purple TitleUI/Background artwork.
             }
             if (Application.isPlaying && EventSystem.current == null)
                 new GameObject("UI Event System", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -170,8 +168,8 @@ namespace Rushitadel.Presentation
             if (sprite != null) image.sprite = Resources.Load<Sprite>("TitleUI/" + sprite);
             else if (name == "Fill" && h > 24)
             {
-                image.sprite = RetroUiArt.Button; image.type = UnityEngine.UI.Image.Type.Sliced;
-                image.pixelsPerUnitMultiplier = 4; image.color = Color.white;
+                image.sprite = PixelButtonArt.Get(w, h); image.type = UnityEngine.UI.Image.Type.Simple;
+                image.color = Color.white;
             }
             else if (name == "Panel Border" || name == "Dialog Border" || name == "Details border" ||
                 name == "Progress strip" || name == "Player resources" || name.EndsWith("panel") || name.EndsWith(" List"))
@@ -247,7 +245,9 @@ namespace Rushitadel.Presentation
         public void ShowTitle()
         {
             NewPage("title");
-            Label(content, "RUSHITADEL", 540, 165, 840, 100, 76, TextAnchor.MiddleCenter);
+            var logo = Image(content, "Logo", 650, 165, 620, 100, Color.white, "Logo");
+            logo.preserveAspect = true;
+            logo.raycastTarget = false;
             Label(content, "코어를 지키고 · 성채를 돌파하라", 610, 265, 700, 44, 25, TextAnchor.MiddleCenter);
             ArtButton("Start", 0, () => ShowSlots(true));
             ArtButton("Continue", 1, () => ShowSlots(false), RunStore.Latest() != null);

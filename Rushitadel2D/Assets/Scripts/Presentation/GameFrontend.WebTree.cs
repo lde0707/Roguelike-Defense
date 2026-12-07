@@ -6,6 +6,8 @@ namespace Rushitadel.Presentation
     public sealed partial class GameFrontend
     {
         private int selectedWebIcon=-1;
+        private bool focusWebRoot=true;
+        public void ShowBossWeb(CampaignDirector director)=>ShowWebTree(director);
         private PlayerWebGraph previewWeb;
         private PlayerWebGraph displayedWeb;
         private ScrollRect webScroll;
@@ -28,23 +30,29 @@ namespace Rushitadel.Presentation
         private static Color WebColor(int id)=>RandomPlayerWeb.Category(id)==0?new Color32(113,186,203,255):RandomPlayerWeb.Category(id)==1?new Color32(217,153,107,255):new Color32(188,154,213,255);
         private void ShowWebTree(CampaignDirector d)
         {
+            bool entering=page!="web";
             if(webScroll!=null)webPosition=webScroll.normalizedPosition;
+            if(entering&&d!=null&&d.State.pendingBossWeb){focusWebRoot=true;selectedWebIcon=-1;}
             Time.timeScale=0;NewPage("web",false);back=ShowPause;
-            Image(content,"Web background",0,0,1920,1080,new Color32(22,28,35,255)).raycastTarget=false;
+            var shade=Image(canvas.transform,"Web background",0,0,1920,1080,new Color(0,0,0,.72f));
+            shade.rectTransform.anchorMin=Vector2.zero;shade.rectTransform.anchorMax=Vector2.one;
+            shade.rectTransform.offsetMin=shade.rectTransform.offsetMax=Vector2.zero;
+            shade.transform.SetSiblingIndex(content.GetSiblingIndex());
             DrawWebTree(d);
+            if(entering)content.gameObject.AddComponent<WebPanelReveal>();
         }
         private void DrawWebTree(CampaignDirector d)
         {
             var graph=d!=null?d.State.playerWeb:(previewWeb??=RandomPlayerWeb.Generate(731));
-            if(displayedWeb!=graph){displayedWeb=graph;webPosition=new Vector2(.5f,0);selectedWebIcon=-1;}
-            Label(content,"PLAYER WEB",65,35,1000,60,40);
-            Label(content,"드래그: 자유 이동 · 휠: 위/아래 · 아이콘 클릭: 효과 확인",65,103,1280,45,23);
-            Label(content,"기본 능력 사이의 특별한 업그레이드를 찾아보세요 · 연결선을 따라 좌우 이동 가능",65,151,1250,35,21);
-            Label(content,"보유 XP  "+(d!=null?d.Wallet:0),1450,45,400,55,29);
-            var viewport=Rect(content,"Web viewport",45,205,1340,755);
+            if(displayedWeb!=graph){displayedWeb=graph;webPosition=new Vector2(.5f,0);selectedWebIcon=-1;focusWebRoot=true;}
+            bool reward=d!=null&&d.State.pendingBossWeb;
+            Label(content,reward?"보스 격파 · PLAYER WEB":"PLAYER WEB",60,35,1320,60,38);
+            Label(content,"노드를 선택해 능력을 확인하고 XP로 강화하세요.",60,104,1320,40,24);
+            Label(content,"보유 XP  "+(d!=null?d.Wallet:0),1420,45,440,60,30,TextAnchor.MiddleRight);
+            var viewport=Rect(content,"Web viewport",60,170,1320,790);
             viewport.gameObject.AddComponent<Image>().color=new Color32(25,33,40,255);
             viewport.gameObject.AddComponent<RectMask2D>();
-            var web=Rect(viewport,"Web canvas",0,0,RandomPlayerWeb.CanvasWidth,RandomPlayerWeb.CanvasHeight);
+            var web=Rect(viewport,"Web canvas",0,0,RandomPlayerWeb.CanvasWidth,RandomPlayerWeb.CanvasHeight+viewport.sizeDelta.y*.5f);
             webScroll=viewport.gameObject.AddComponent<ScrollRect>();webScroll.viewport=viewport;webScroll.content=web;
             webScroll.horizontal=true;webScroll.vertical=true;webScroll.inertia=false;webScroll.scrollSensitivity=90;
             webScroll.movementType=ScrollRect.MovementType.Clamped;
@@ -66,18 +74,22 @@ namespace Rushitadel.Presentation
                 float size=RandomPlayerWeb.Category(n.upgrade)==0?56:72;
                 var b=Button(web,"",n.x-size/2,n.y-size/2,size,size,()=>{selectedWebIcon=index;ShowWebTree(d);});
                 b.GetComponent<Image>().sprite=WebNodeShape;
+                var nodeFill=b.transform.Find("Fill").GetComponent<Image>();
+                nodeFill.sprite=WebNodeShape;nodeFill.type=UnityEngine.UI.Image.Type.Simple;nodeFill.color=panel;
                 b.name="Web Node "+index;b.GetComponent<Image>().color=n.owned?new Color32(161,211,144,255):WebColor(n.upgrade)*(open?1:.5f);
                 var art=Image(b.transform,"Icon",(size-44)/2,(size-44)/2,44,44,Color.white);
                 art.sprite=RetroUiArt.WebIcon(WebIcons[n.upgrade]);art.raycastTarget=false;art.preserveAspect=true;
                 if(n.owned)Label(b.transform,"✓",36,-8,25,25,18);
                 if(i==selectedWebIcon)b.GetComponent<Image>().color=Color.white;
             }
-            Canvas.ForceUpdateCanvases();webScroll.normalizedPosition=webPosition;
-            Button(content,"시작 위치",1450,145,390,60,()=>{webScroll.normalizedPosition=new Vector2(.5f,0);webPosition=webScroll.normalizedPosition;});
-            Label(content,"노드 "+graph.nodes.Length+"개\n작은 노드: 기본 스탯\n큰 노드: 외형 · 특수 능력\n\n선으로 이어진 구매 노드가\n하나만 있어도 진행 가능",1450,225,390,240,23);
-            var detail=Rect(content,"Web details",1430,490,430,430);
-            Image(detail,"Details border",0,0,430,430,ink).raycastTarget=false;
-            Image(detail,"Details fill",3,3,424,424,panel).raycastTarget=false;
+            Canvas.ForceUpdateCanvases();
+            if(focusWebRoot)FocusWebRoot();else webScroll.normalizedPosition=webPosition;
+            Button(content,"시작 노드로",1420,170,440,60,FocusWebRoot);
+            Label(content,"기본 능력     외형 강화     특수 능력",1420,260,440,45,22);
+            Label(content,"드래그로 이동 · 휠로 스크롤\n연결된 노드부터 구매할 수 있습니다.",1420,325,440,95,23);
+            var detail=Rect(content,"Web details",1420,470,440,460);
+            Image(detail,"Details border",0,0,440,460,ink).raycastTarget=false;
+            Image(detail,"Details fill",3,3,434,454,panel).raycastTarget=false;
             if(selectedWebIcon>=0&&selectedWebIcon<graph.nodes.Length)
             {
                 var n=graph.nodes[selectedWebIcon];
@@ -90,10 +102,19 @@ namespace Rushitadel.Presentation
                 Label(detail,reason,22,303,385,35,22);
                 Button(detail,n.owned?"획득 완료":"노드 구매",22,340,385,65,()=>{d.BuyNode(selectedWebIcon);ShowWebTree(d);},can);
             }
-            else Label(detail,"아이콘을 선택하세요\n\n클릭은 확인만 합니다.\n구매 버튼으로 XP를 사용합니다.",25,35,380,300,26);
-            if(d!=null&&!string.IsNullOrEmpty(d.SaveError))Button(content,"저장 실패 · 재시도",1450,390,390,65,()=>{d.SaveCheckpoint("Web 저장 재시도");ShowWebTree(d);});
-            Button(content,"돌아가기",1450,975,390,65,ShowPause,d!=null);
-            Label(content,"구매는 즉시 적용 · 진행 내용은 다음 라운드 전환 시 저장됩니다",65,1000,1300,40,23);
+            else Label(detail,"노드를 선택하세요\n\n이곳에서 효과와 비용을 확인한 뒤\n원하는 강화를 구매할 수 있습니다.",25,35,380,300,26);
+            if(d!=null&&!string.IsNullOrEmpty(d.SaveError))Button(content,"저장 실패 · 재시도",1420,405,440,55,()=>{d.SaveCheckpoint("Web 저장 재시도");ShowWebTree(d);});
+            Button(content,reward?"강화 완료 · 다음 단계":"돌아가기",1420,980,440,65,()=>{if(reward)d.FinishBossWeb();else ShowPause();},d!=null);
+            Label(content,reward?"강화하지 않고 다음 단계로 진행할 수도 있습니다.":"구매는 즉시 적용 · 다음 안전 지점에서 저장됩니다.",60,990,1320,50,22);
+        }
+        private void FocusWebRoot()
+        {
+            if(webScroll==null)return;
+            Canvas.ForceUpdateCanvases();webScroll.StopMovement();
+            var view=webScroll.viewport.rect.size;
+            // Extra bottom padding permits the start node itself to sit at viewport centre.
+            webScroll.content.anchoredPosition=new Vector2(view.x*.5f-RandomPlayerWeb.Root.x,RandomPlayerWeb.Root.y-view.y*.5f);
+            webPosition=webScroll.normalizedPosition;focusWebRoot=false;
         }
         private void WebWire(Transform parent,Vector2 a,Vector2 b,Color color)
         {

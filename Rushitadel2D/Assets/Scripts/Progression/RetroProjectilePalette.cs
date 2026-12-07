@@ -20,7 +20,8 @@ namespace Rushitadel.Progression
                 material.SetColor("_Dark",new Color(.17f,.13f,.23f));material.SetColor("_Middle",body);
                 material.SetColor("_Core",new Color(1,.91f,.68f));palettes[index]=material;
             }
-            foreach(var sprite in projectile.GetComponentsInChildren<SpriteRenderer>())sprite.sharedMaterial=palettes[index];
+            foreach(var sprite in projectile.GetComponentsInChildren<SpriteRenderer>())
+                if(sprite.GetComponent<Rushitadel.Presentation.HostileProjectileOutline>()==null)sprite.sharedMaterial=palettes[index];
         }
     }
 }
