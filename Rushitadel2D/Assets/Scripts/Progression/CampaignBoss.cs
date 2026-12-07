@@ -20,7 +20,7 @@ namespace Rushitadel.Progression
         public bool IsAttacking {get;private set;}
         public int PreviewPhase {get;set;} = -1;
         public int PreviewPattern {get;set;} = -1;
-        public int Phase=>PreviewPhase>=0?Mathf.Clamp(PreviewPhase,0,2):Health.CurrentHealth/Health.MaximumHealth>.7f?0:Health.CurrentHealth/Health.MaximumHealth>.35f?1:2;
+        public int Phase=>PreviewPhase>=0?Mathf.Clamp(PreviewPhase,0,2):BossBalance.PhaseFor(Health.CurrentHealth,Health.MaximumHealth);
         public string OrbAsset=>Kind switch {BossKind.Butterfly=>"Butterfly/01-pollen-pearl",BossKind.Lava=>"Lava/01-ember-orb",_=>"Ice/03-ricochet-orb"};
         private EnemyProjectileController prefab;
         private readonly List<EnemyProjectileController> bullets=new();
@@ -32,6 +32,15 @@ namespace Rushitadel.Progression
         private readonly EnemyController[] twinHealth=new EnemyController[2];
         public EnemyController TwinHealth(int side)=>side>=0&&side<2?twinHealth[side]:null;
         private bool TwinAlive(int side)=>Kind!=BossKind.Twins || twinHealth[side]!=null&&twinHealth[side].IsAlive;
+        private void SyncTwinDamage(float applied)
+        {
+            // Derive aggregate HP from the bodies instead of accumulating rounded damage.
+            // Fractional upgrade damage must not leave an untargetable root alive.
+            if(Health==null || !Health.IsAlive)return;
+            float remaining=0f;
+            foreach(var body in twinHealth)if(body!=null)remaining+=body.CurrentHealth;
+            Health.TakeDamage(Mathf.Max(0f,Health.CurrentHealth-remaining));
+        }
         private bool SourceAlive(Vector2 from)=>Kind!=BossKind.Twins || TwinAlive(from.x<transform.position.x?0:1);
         private Color Accent=>Kind==BossKind.Butterfly||Kind==BossKind.Lava?new Color(1,.3f,.08f):new Color(.15f,.8f,1);
         public Vector3 DamagePosition(Vector3 query)
@@ -70,7 +79,7 @@ namespace Rushitadel.Progression
                     var box=art.gameObject.AddComponent<BoxCollider2D>();box.isTrigger=true;box.size=art.sprite.bounds.size*.75f;
                     var individual=art.gameObject.AddComponent<EnemyController>();
                     individual.ConfigureRun(Health.MaximumHealth*.5f,0,true);
-                    individual.Damaged+=Health.TakeDamage;
+                    individual.Damaged+=SyncTwinDamage;
                     twinHealth[i]=individual;
                     Socket(new Vector2(i==0?-2:2,-.2f));
                 }
@@ -137,7 +146,7 @@ namespace Rushitadel.Progression
         {
             if(prefab==null||Health==null||!Health.IsAlive||!SourceAlive(from)||bullets.Count(x=>x!=null)>=110)return null;
             var shot=Instantiate(prefab,from,Quaternion.identity);shot.gameObject.SetActive(true);
-            shot.ConfigureBoss(hp*(1.35f+.15f*(stage-1)),speed*(1+.06f*(stage-1)),radius,7,bounces);shot.SetRewardOwner(Health);shot.Launch(direction);
+            shot.ConfigureBoss(hp*(1.35f+.15f*(stage-1)),speed*(1+.06f*(stage-1)),radius,7,bounces,BossBalance.ProjectileDamage);shot.SetRewardOwner(Health);shot.Launch(direction);
             BossArt.Shot(shot.gameObject,asset,radius*2.5f,true,true);
             var motion=shot.gameObject.AddComponent<BossShotMotion>();motion.Owner=this;motion.Turn=turn;motion.ReturnAfter=returnAfter;motion.SplitAfter=splitAfter;motion.ChildArt=child;
             bullets.Add(shot);ShotsFired++;return shot;
@@ -148,7 +157,7 @@ namespace Rushitadel.Progression
         {
             if(socket==null||!socket.gameObject.activeInHierarchy||!SourceAlive(socket.position)||lasers.Count(x=>x!=null)>=2)return null;
             var laser=new GameObject("Boss laser").AddComponent<BossLaser>();
-            windup=Mathf.Max(.65f*CombatTempo.SpeedMultiplier,windup);
+            windup=Mathf.Max(BossBalance.MinimumLaserWarningSeconds*CombatTempo.SpeedMultiplier,windup);
             CuePart(socket,(windup+BossLaser.PilotSeconds)/CombatTempo.SpeedMultiplier,hold/CombatTempo.SpeedMultiplier,BossLaser.FadeSeconds/CombatTempo.SpeedMultiplier);
             laser.Configure(this,socket,heading,asset,tint??Accent,width,hold,sweep,windup);lasers.Add(laser);LasersFired++;return laser;
         }

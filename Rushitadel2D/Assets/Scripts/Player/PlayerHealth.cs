@@ -52,7 +52,9 @@ namespace Rushitadel.Player
         private void ApplyDamage(float amount)
         {
             if (Rushitadel.Presentation.BossTestController.Invulnerable) return;
+            float before = currentHealth;
             currentHealth = Mathf.Max(0f, currentHealth - amount);
+            if (currentHealth < before) Rushitadel.Presentation.CombatHitFeedback.PlayerHit(this, before - currentHealth);
             HealthChanged?.Invoke(currentHealth, maximumHealth);
             if (IsAlive) return;
             if (TryGetComponent(out Rigidbody2D body)) body.linearVelocity = Vector2.zero;

@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using Rushitadel.Player;
 using Rushitadel.Combat;
 using System.Linq;
@@ -19,8 +19,9 @@ namespace Rushitadel.Spawning
         public void Configure(GameObject prefab) => enemyPrefab = prefab;
         public bool CampaignControlled { get; private set; }
         private int rosterIndex;
-        // Boss endurance grows faster than ordinary enemies so later builds still see multiple patterns.
-        public static float BossHealthForStage(int stage) => 6000f + (Mathf.Max(1, stage) - 1) * 3000f;
+        // Keep encounters near two minutes; later-stage difficulty comes from patterns
+        // and tougher hostile shots instead of multiplying the boss damage sponge.
+        public static float BossHealthForStage(int stage) => stage <= 1 ? Rushitadel.Progression.BossBalance.OpeningHealth : Rushitadel.Progression.BossBalance.Health;
         public void TakeCampaignControl() { CampaignControlled = true; StopAllCoroutines(); }
         public EnemyController SpawnCampaignEnemy(int stage, bool boss = false, int forcedVariant = -1, GameObject selectedPrefab = null)
         {

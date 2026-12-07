@@ -29,7 +29,7 @@ namespace Rushitadel.Progression
         private Vector3 ringScale;
         public void Configure(CampaignBoss owner,Transform socket,Vector2 direction,string asset,Color tint,float width,float duration,float sweepDegrees=0,float windupSeconds=ChargeSeconds)
         {
-            WindupSeconds=Mathf.Max(.65f*CombatTempo.SpeedMultiplier,windupSeconds);
+            WindupSeconds=Mathf.Max(BossBalance.MinimumLaserWarningSeconds*CombatTempo.SpeedMultiplier,windupSeconds);
             Owner=owner;Socket=socket;heading=direction.normalized;color=tint;Width=width;hold=duration;sweep=sweepDegrees;
             beam=BossArt.Create(transform,asset,Vector2.zero,1);beam.sortingOrder=115;
             beam.sharedMaterial=BossArt.HostileMaterial;
@@ -99,7 +99,7 @@ namespace Rushitadel.Progression
                 Vector2 p=player.transform.position;
                 float along=Mathf.Clamp(Vector2.Dot(p-start,d),0,Length);
                 float radius=player.GetComponent<PlayerController>().BodyRadius;
-                if(Vector2.Distance(p,start+d*along)<visibleWidth*.5f+radius)player.TakeDamage(18);
+                if(Vector2.Distance(p,start+d*along)<visibleWidth*.5f+radius)player.TakeDamage(BossBalance.LaserDamage);
             }
         }
         private void OnDestroy(){if(warning!=null)Destroy(warning.sharedMaterial);if(ringArt!=null)ringArt.localScale=ringScale;}

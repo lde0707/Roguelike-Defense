@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace Rushitadel.Progression
@@ -73,6 +73,12 @@ namespace Rushitadel.Progression
                 go.GetComponent<Rushitadel.Combat.ProjectileBehaviour>()?.FitVisualCollision(worldSize);
             }
             art.sortingOrder=112;
+            if(go.GetComponent<Rushitadel.Combat.EnemyProjectileController>()!=null)
+            {
+                var motion=go.GetComponent<Rushitadel.Presentation.HostileProjectileVfx>();
+                if(motion==null)motion=go.AddComponent<Rushitadel.Presentation.HostileProjectileVfx>();
+                motion.Configure(art);
+            }
         }
     }
 }

@@ -76,6 +76,16 @@ namespace Rushitadel.Player
         {
             float normalizedDistance = Vector2.Distance(position, destination) / impactRadius;
             if (!target.IsAlive || normalizedDistance > 1f + 0.00001f) return;
+            // Boss bodies (including either twin child) use finite weapon damage, never
+            // execute or maximum-HP damage. Ordinary enemies and interceptable parts retain
+            // the existing power-shot rules.
+            if (target is EnemyController bossBody &&
+                bossBody.GetComponentInParent<Rushitadel.Progression.CampaignBoss>() != null)
+            {
+                ApplyDamage(target, Rushitadel.Progression.BossBalance.PowerShotDamage *
+                    Rushitadel.Progression.RandomPlayerWeb.DamageMultiplier * DamageFraction(normalizedDistance));
+                return;
+            }
             if (normalizedDistance <= ExecuteRadiusFraction + 0.00001f && target is EnemyController enemy)
             {
                 enemy.Eliminate();

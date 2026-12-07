@@ -213,6 +213,7 @@ namespace Rushitadel.Presentation
             art.transform.localPosition=transform.InverseTransformVector(owner.Flight.VisualOffsetWorld)+Vector3.down*recoil;
             tower.SetVisualMuzzle(art.transform.localPosition+Vector3.up*muzzleHeight);
             properties.SetFloat("_CompactTurret",1);
+            properties.SetFloat("_RotationAA",1);
             properties.SetFloat("_Pulse",1+flash*.7f);
             properties.SetFloat("_Flash",flash*.65f);
             art.SetPropertyBlock(properties);
