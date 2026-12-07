@@ -19,6 +19,8 @@ namespace Rushitadel.Presentation
             button.GetComponent<Image>().color=selected?ink:new Color32(85,101,105,255);
             var art=Image(button.transform,"Theme Illustration",4,4,width-8,height-62,Color.white);
             art.sprite=RetroUiArt.Theme(theme); art.preserveAspect=true;
+            art.rectTransform.pivot=Vector2.one*.5f;
+            art.rectTransform.anchoredPosition=new Vector2(width*.5f,-4-(height-62)*.5f);
             art.raycastTarget=false;art.transform.SetSiblingIndex(1);
             var band=Image(button.transform,"Title backing",4,height-58,width-8,54,new Color(.07f,.10f,.13f,.94f));
             band.raycastTarget=false;band.transform.SetSiblingIndex(2);
